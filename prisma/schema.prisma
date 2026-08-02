@@ -1,0 +1,68 @@
+// Prisma Schema for Expense Tracker App with Inflow/Outflow & Payment Modes
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  phone     String     @id
+  password  String?
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  categories Category[]
+  expenses   Expense[]
+  settings   Setting[]
+
+  @@map("users")
+}
+
+model Setting {
+  id     String @id @default(uuid())
+  phone  String @default("default")
+  key    String
+  value  String
+
+  user   User?  @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@unique([phone, key])
+  @@map("settings")
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  phone     String    @default("default")
+  name      String
+  budget    Float     @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  expenses  Expense[]
+
+  user      User?     @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@map("categories")
+}
+
+model Expense {
+  id        String    @id @default(uuid())
+  phone     String    @default("default")
+  amount    Float
+  note      String?
+  type      String    @default("outflow") // "outflow" | "inflow"
+  mode      String    @default("UPI")     // "UPI" | "Credit Card" | "Debit Card" | "Cash" | "Net Banking" | "Other"
+  catId     String?   @map("cat_id")
+  date      String
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  category  Category? @relation(fields: [catId], references: [id], onDelete: SetNull)
+  user      User?     @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@index([date])
+  @@index([catId])
+  @@index([phone])
+  @@map("expenses")
+}

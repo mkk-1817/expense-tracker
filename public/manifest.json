@@ -1,0 +1,16 @@
+{
+  "short_name": "Ledger",
+  "name": "Monthly Ledger - Expense & Cashflow Tracker",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0B0F19",
+  "theme_color": "#0B0F19",
+  "display": "standalone",
+  "orientation": "portrait"
+}
