@@ -19,6 +19,7 @@ import {
   getLastUsedPhone,
   loginWithMobile,
   logoutUser,
+  updateExpense,
 } from "./db";
 
 /* ------------------------------------------------------------------ */
@@ -370,6 +371,7 @@ const ExpenseRow = React.memo(function ExpenseRow({
   monthShort,
   formattedAmount,
   onRemove,
+  onEdit,
 }) {
   const isInflow = expense.type === "inflow";
   const catIcon = getCategoryIcon(categoryName);
@@ -390,12 +392,112 @@ const ExpenseRow = React.memo(function ExpenseRow({
         {isInflow ? "+" : "−"}{formattedAmount}
       </div>
       <button
+        className="edit-btn"
+        onClick={() => onEdit(expense.id)}
+        aria-label={"Edit " + expense.note}
+      >
+        ✎
+      </button>
+      <button
         className="x"
         onClick={() => onRemove(expense.id)}
         aria-label={"Delete " + expense.note}
       >
         ✕
       </button>
+    </div>
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/*  Expense Edit Row Component                                         */
+/* ------------------------------------------------------------------ */
+
+const ExpenseEditRow = React.memo(function ExpenseEditRow({
+  expense,
+  categories,
+  onSave,
+  onCancel,
+}) {
+  const [amount, setAmount] = useState(String(expense.amount));
+  const [note, setNote] = useState(expense.note || "");
+  const [type, setType] = useState(expense.type || "outflow");
+  const [mode, setMode] = useState(expense.mode || "UPI");
+  const [catId, setCatId] = useState(expense.catId === "none" ? "" : expense.catId || "");
+  const [date, setDate] = useState(expense.date);
+
+  const catOptions = useMemo(
+    () => [
+      ...categories.map((c) => ({ value: c.id, label: `${getCategoryIcon(c.name)} ${c.name}` })),
+      { value: "", label: "🏷️ Unassigned" },
+    ],
+    [categories]
+  );
+  const modeOptions = useMemo(
+    () => PAYMENT_MODES.map((pm) => ({ value: pm, label: pm })),
+    []
+  );
+
+  const handleSave = () => {
+    const value = parseFloat(String(amount).replace(/[^0-9.]/g, ""));
+    if (!value || value <= 0) return;
+    onSave(expense.id, {
+      amount: value,
+      note: note.trim() || (type === "inflow" ? "Income" : "Expense"),
+      type,
+      mode,
+      catId,
+      date,
+    });
+  };
+
+  return (
+    <div className="row-edit">
+      <div className="row-edit-type">
+        <button
+          type="button"
+          className={`type-btn ${type === "outflow" ? "active outflow" : ""}`}
+          onClick={() => setType("outflow")}
+        >
+          💸 Outflow
+        </button>
+        <button
+          type="button"
+          className={`type-btn ${type === "inflow" ? "active inflow" : ""}`}
+          onClick={() => setType("inflow")}
+        >
+          💰 Inflow
+        </button>
+      </div>
+      <div className="row-edit-fields">
+        <input
+          className="edit-in num"
+          inputMode="decimal"
+          placeholder="Amount"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          autoFocus
+        />
+        <input
+          className="edit-in"
+          placeholder="Description"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSave()}
+        />
+        <CustomSelect value={mode} onChange={setMode} options={modeOptions} ariaLabel="Payment Mode" />
+        <CustomSelect value={catId} onChange={setCatId} options={catOptions} ariaLabel="Category" />
+        <input
+          type="date"
+          className="edit-in"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        <div className="row-edit-actions">
+          <button className="btn" onClick={handleSave}>Save</button>
+          <button className="btn ghost" onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
     </div>
   );
 });
@@ -733,6 +835,17 @@ export default function ExpenseLedger() {
   const removeExpense = useCallback(
     async (id) => {
       await deleteExpense(id);
+      bump();
+    },
+    [bump]
+  );
+
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+
+  const handleEditExpense = useCallback(
+    async (id, fields) => {
+      await updateExpense(id, fields);
+      setEditingExpenseId(null);
       bump();
     },
     [bump]
@@ -1213,16 +1326,27 @@ export default function ExpenseLedger() {
                 </div>
               ) : (
                 <div className="rows">
-                  {processedExpenses.map((e) => (
-                    <ExpenseRow
-                      key={e.id}
-                      expense={e}
-                      categoryName={categoryMap.get(e.catId) || "Unassigned"}
-                      monthShort={monthShort}
-                      formattedAmount={money(e.amount)}
-                      onRemove={removeExpense}
-                    />
-                  ))}
+                  {processedExpenses.map((e) =>
+                    editingExpenseId === e.id ? (
+                      <ExpenseEditRow
+                        key={e.id}
+                        expense={e}
+                        categories={categories}
+                        onSave={handleEditExpense}
+                        onCancel={() => setEditingExpenseId(null)}
+                      />
+                    ) : (
+                      <ExpenseRow
+                        key={e.id}
+                        expense={e}
+                        categoryName={categoryMap.get(e.catId) || "Unassigned"}
+                        monthShort={monthShort}
+                        formattedAmount={money(e.amount)}
+                        onRemove={removeExpense}
+                        onEdit={setEditingExpenseId}
+                      />
+                    )
+                  )}
                 </div>
               )}
             </div>

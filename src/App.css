@@ -1044,6 +1044,72 @@ input:focus, select:focus {
   font-weight: 500;
 }
 
+/* Inline transaction edit */
+.edit-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.edit-btn:hover {
+  color: var(--accent-emerald);
+  background: var(--accent-emerald-soft);
+}
+
+.row-edit {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card-subtle);
+  border-left: 3px solid var(--accent-emerald);
+}
+
+.row-edit-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-card);
+  padding: 3px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.row-edit-type .type-btn {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+.row-edit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.row-edit-actions {
+  grid-column: span 2;
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .row-edit {
+    padding: 14px 16px;
+  }
+  .row-edit-fields {
+    grid-template-columns: 1fr;
+  }
+  .row-edit-actions {
+    grid-column: span 1;
+  }
+}
+
 .tail {
   display: flex;
   justify-content: space-between;
