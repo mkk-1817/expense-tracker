@@ -16,6 +16,7 @@ import {
   importDataFromJSON,
   getActiveDbProviderName,
   getUserPhone,
+  getLastUsedPhone,
   loginWithMobile,
   logoutUser,
 } from "./db";
@@ -403,10 +404,11 @@ const ExpenseRow = React.memo(function ExpenseRow({
 /*  Mobile & Password Auth Modal Component                             */
 /* ------------------------------------------------------------------ */
 
-function MobileAuthModal({ onLoginSuccess }) {
-  const [phone, setPhone] = useState("");
+function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
+  const [phone, setPhone] = useState(defaultPhone || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const isReturning = Boolean(defaultPhone);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -427,8 +429,12 @@ function MobileAuthModal({ onLoginSuccess }) {
       <div className="auth-card">
         <img src="/logo.png" alt="Ledgerly Logo" style={{ width: 52, height: 52, borderRadius: 14, marginBottom: 12 }} />
         <div className="auth-badge">📱 Mobile & Password Auth</div>
-        <h2>Welcome to Ledgerly</h2>
-        <p>Enter your mobile number and password to access or register your financial ledger.</p>
+        <h2>{isReturning ? "Welcome back!" : "Welcome to Ledgerly"}</h2>
+        <p>
+          {isReturning
+            ? "Your number is remembered. Enter your password to continue."
+            : "Enter your mobile number and password to access or register your financial ledger."}
+        </p>
         <form onSubmit={handleSubmit}>
           <input
             type="tel"
@@ -436,7 +442,7 @@ function MobileAuthModal({ onLoginSuccess }) {
             placeholder="Mobile Number (e.g. 9876543210)"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            autoFocus
+            autoFocus={!isReturning}
           />
           <input
             type="password"
@@ -444,13 +450,19 @@ function MobileAuthModal({ onLoginSuccess }) {
             placeholder="Password (Optional / Any text)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoFocus={isReturning}
             style={{ fontSize: 16, textAlign: "left", marginBottom: 16 }}
           />
           {error && <div className="auth-error">{error}</div>}
           <button type="submit" className="btn auth-btn">
-            Login / Register →
+            {isReturning ? "Continue →" : "Login / Register →"}
           </button>
         </form>
+        {isReturning && (
+          <p style={{ marginTop: 12, fontSize: 12, color: "var(--soft)", textAlign: "center" }}>
+            Your session is saved on this device.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -873,7 +885,12 @@ export default function ExpenseLedger() {
 
   /* Show Login Modal if no mobile number authenticated */
   if (!userPhone) {
-    return <MobileAuthModal onLoginSuccess={(p) => setUserPhoneState(p)} />;
+    return (
+      <MobileAuthModal
+        onLoginSuccess={(p) => setUserPhoneState(p)}
+        defaultPhone={getLastUsedPhone()}
+      />
+    );
   }
 
   /* ================================================================ */

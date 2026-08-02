@@ -13,14 +13,21 @@ let sqliteDb = null;
 let isPrismaActive = false;
 const DB_STORAGE_KEY = "expense_tracker_sqlite_db";
 const PHONE_STORAGE_KEY = "expense_tracker_user_phone";
+const LAST_PHONE_KEY = "expense_tracker_last_phone";
 
 export function getUserPhone() {
   return localStorage.getItem(PHONE_STORAGE_KEY) || "";
 }
 
+export function getLastUsedPhone() {
+  return localStorage.getItem(LAST_PHONE_KEY) || "";
+}
+
 export function setUserPhone(phone) {
   if (phone) {
-    localStorage.setItem(PHONE_STORAGE_KEY, phone.trim());
+    const trimmed = phone.trim();
+    localStorage.setItem(PHONE_STORAGE_KEY, trimmed);
+    localStorage.setItem(LAST_PHONE_KEY, trimmed);
   } else {
     localStorage.removeItem(PHONE_STORAGE_KEY);
   }
