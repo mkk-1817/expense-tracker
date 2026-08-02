@@ -103,11 +103,25 @@ app.get("/api/health", async (req, res) => {
 });
 
 /* Settings */
-app.get("/api/settings/:key", async (req, res) => {
+app.get("/api/settings", async (req, res) => {
   try {
+    const key = String(req.query.key || "currency");
     const phone = await ensureUserExists(req.query.phone);
     const setting = await prisma.setting.findUnique({
-      where: { phone_key: { phone, key: req.params.key } },
+      where: { phone_key: { phone, key } },
+    });
+    res.json({ value: setting ? setting.value : "₹" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/settings/:key", async (req, res) => {
+  try {
+    const key = req.params.key;
+    const phone = await ensureUserExists(req.query.phone);
+    const setting = await prisma.setting.findUnique({
+      where: { phone_key: { phone, key } },
     });
     res.json({ value: setting ? setting.value : "₹" });
   } catch (err) {
