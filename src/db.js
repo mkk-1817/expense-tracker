@@ -106,8 +106,10 @@ function loadSqliteDBFromStorage() {
 
 export async function initDB() {
   try {
-    const res = await fetch(`${API_BASE}/api/health`);
-    if (res.ok) {
+    const healthUrl = API_BASE ? `${API_BASE}/api/health` : "/api/health";
+    const res = await fetch(healthUrl);
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
       const data = await res.json();
       if (data.status === "ok") {
         isPrismaActive = true;

@@ -1,9 +1,9 @@
 {
-  "short_name": "Ledger",
-  "name": "Monthly Ledger - Expense & Cashflow Tracker",
+  "short_name": "Ledgerly",
+  "name": "Ledgerly - Expense & Cashflow Tracker",
   "icons": [
     {
-      "src": "/favicon.png",
+      "src": "/logo.png",
       "type": "image/png",
       "sizes": "512x512"
     }

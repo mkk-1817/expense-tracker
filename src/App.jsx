@@ -425,9 +425,10 @@ function MobileAuthModal({ onLoginSuccess }) {
   return (
     <div className="auth-overlay">
       <div className="auth-card">
+        <img src="/logo.png" alt="Ledgerly Logo" style={{ width: 52, height: 52, borderRadius: 14, marginBottom: 12 }} />
         <div className="auth-badge">📱 Mobile & Password Auth</div>
-        <h2>Welcome to Ledger</h2>
-        <p>Enter your mobile number and password to access or register your ledger.</p>
+        <h2>Welcome to Ledgerly</h2>
+        <p>Enter your mobile number and password to access or register your financial ledger.</p>
         <form onSubmit={handleSubmit}>
           <input
             type="tel"
@@ -884,8 +885,9 @@ export default function ExpenseLedger() {
       <div className="wrap">
         <div className="top">
           <div>
-            <div className="mark">
-              Monthly<span>Ledger</span>
+            <div className="mark" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <img src="/logo.png" alt="Ledgerly Logo" style={{ width: 34, height: 34, borderRadius: 8 }} />
+              Ledger<span>ly</span>
             </div>
             <div className="top-meta">
               <div className={`db-badge ${activeProvider !== "Local Storage" ? "supabase" : ""}`}>
