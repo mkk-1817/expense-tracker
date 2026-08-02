@@ -8,7 +8,17 @@ const app = express();
 const port = process.env.PORT || 3001;
 const prisma = new PrismaClient();
 
-app.use(cors());
+const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+
+app.use(
+  cors({
+    origin: clientUrl,
+    credentials: true,
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+app.options("*", cors());
 app.use(express.json());
 
 const DEFAULT_CATEGORIES = [
