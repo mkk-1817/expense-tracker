@@ -722,7 +722,7 @@ export default function ExpenseLedger() {
       note: note.trim() || (type === "inflow" ? "Income" : "Expense"),
       type,
       mode,
-      catId: catId || (categories[0] ? categories[0].id : ""),
+      catId: catId,
       date,
     });
     setAmt("");
