@@ -253,6 +253,23 @@ app.post("/api/expenses", async (req, res) => {
   }
 });
 
+app.patch("/api/expenses/:id", async (req, res) => {
+  try {
+    const { amount, note, type, mode, catId, date } = req.body;
+    const data = {};
+    if (amount !== undefined) data.amount = parseFloat(amount);
+    if (note !== undefined) data.note = note;
+    if (type !== undefined) data.type = type;
+    if (mode !== undefined) data.mode = mode;
+    if (catId !== undefined) data.catId = catId || null;
+    if (date !== undefined) data.date = date;
+    const expense = await prisma.expense.update({ where: { id: req.params.id }, data });
+    res.json(expense);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.delete("/api/expenses/:id", async (req, res) => {
   try {
     await prisma.expense.delete({

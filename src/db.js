@@ -465,6 +465,49 @@ export async function insertExpense({ amount, note = "", type = "outflow", mode 
   return { id, amount, note, type, mode, catId: cat_id || "none", date };
 }
 
+export async function updateExpense(id, fields) {
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/expenses/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+    return res.json();
+  }
+
+  if (isSupabaseConfigured) {
+    const dbFields = {};
+    if (fields.amount !== undefined) dbFields.amount = fields.amount;
+    if (fields.note !== undefined) dbFields.note = fields.note;
+    if (fields.type !== undefined) dbFields.type = fields.type;
+    if (fields.mode !== undefined) dbFields.mode = fields.mode;
+    if (fields.catId !== undefined) dbFields.cat_id = fields.catId || null;
+    if (fields.date !== undefined) dbFields.date = fields.date;
+    const { data } = await supabase
+      .from("expenses")
+      .update(dbFields)
+      .eq("id", id)
+      .select("id, amount, note, type, mode, cat_id, date")
+      .single();
+    return data ? { ...data, catId: data.cat_id || "none" } : null;
+  }
+
+  if (!sqliteDb) return null;
+  const setClauses = [];
+  const values = [];
+  if (fields.amount !== undefined) { setClauses.push("amount = ?"); values.push(fields.amount); }
+  if (fields.note !== undefined) { setClauses.push("note = ?"); values.push(fields.note); }
+  if (fields.type !== undefined) { setClauses.push("type = ?"); values.push(fields.type); }
+  if (fields.mode !== undefined) { setClauses.push("mode = ?"); values.push(fields.mode); }
+  if (fields.catId !== undefined) { setClauses.push("cat_id = ?"); values.push(fields.catId || null); }
+  if (fields.date !== undefined) { setClauses.push("date = ?"); values.push(fields.date); }
+  if (setClauses.length === 0) return null;
+  values.push(id);
+  sqliteDb.run(`UPDATE expenses SET ${setClauses.join(", ")} WHERE id = ?`, values);
+  saveSqliteDB();
+  return { id, ...fields };
+}
+
 export async function deleteExpense(id) {
   if (isPrismaActive) {
     await fetch(`${API_BASE}/api/expenses/${id}`, {
