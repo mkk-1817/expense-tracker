@@ -11,13 +11,16 @@ datasource db {
 }
 
 model User {
-  phone     String     @id
-  password  String?
-  createdAt DateTime   @default(now()) @map("created_at")
+  phone         String         @id
+  password      String?
+  createdAt     DateTime       @default(now()) @map("created_at")
 
-  categories Category[]
-  expenses   Expense[]
-  settings   Setting[]
+  categories    Category[]
+  expenses      Expense[]
+  settings      Setting[]
+  accounts      Account[]
+  subscriptions Subscription[]
+  savingsGoals  SavingsGoal[]
 
   @@map("users")
 }
@@ -47,19 +50,63 @@ model Category {
   @@map("categories")
 }
 
-model Expense {
-  id        String    @id @default(uuid())
-  phone     String    @default("default")
-  amount    Float
-  note      String?
-  type      String    @default("outflow") // "outflow" | "inflow"
-  mode      String    @default("UPI")     // "UPI" | "Credit Card" | "Debit Card" | "Cash" | "Net Banking" | "Other"
-  catId     String?   @map("cat_id")
-  date      String
-  createdAt DateTime  @default(now()) @map("created_at")
+model Account {
+  id        String   @id @default(uuid())
+  phone     String   @default("default")
+  name      String
+  type      String   @default("Bank") // "Bank" | "Cash" | "Credit Card" | "Wallet"
+  balance   Float    @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
 
-  category  Category? @relation(fields: [catId], references: [id], onDelete: SetNull)
-  user      User?     @relation(fields: [phone], references: [phone], onDelete: Cascade)
+  user      User?    @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@map("accounts")
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  phone     String   @default("default")
+  name      String
+  amount    Float
+  catId     String?  @map("cat_id")
+  mode      String   @default("UPI")
+  dueDay    Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User?    @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model SavingsGoal {
+  id           String   @id @default(uuid())
+  phone        String   @default("default")
+  name         String
+  targetAmount Float
+  savedAmount  Float    @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user         User?    @relation(fields: [phone], references: [phone], onDelete: Cascade)
+
+  @@map("savings_goals")
+}
+
+model Expense {
+  id          String    @id @default(uuid())
+  phone       String    @default("default")
+  amount      Float
+  note        String?
+  type        String    @default("outflow") // "outflow" | "inflow" | "transfer"
+  mode        String    @default("UPI")     // "UPI" | "Credit Card" | "Debit Card" | "Cash" | "Net Banking" | "Other"
+  catId       String?   @map("cat_id")
+  fromAccount String?   @map("from_account")
+  toAccount   String?   @map("to_account")
+  tags        String?
+  date        String
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  category    Category? @relation(fields: [catId], references: [id], onDelete: SetNull)
+  user        User?     @relation(fields: [phone], references: [phone], onDelete: Cascade)
 
   @@index([date])
   @@index([catId])
