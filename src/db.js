@@ -262,7 +262,9 @@ export async function getAllCategories() {
   if (isPrismaActive) {
     try {
       const res = await fetch(`${API_BASE}/api/categories?phone=${phone}`);
+      if (!res.ok) return [];
       const data = await res.json();
+      if (!Array.isArray(data)) return [];
       return data.map((c) => ({ id: c.id, name: c.name, budget: Number(c.budget) || 0 }));
     } catch (e) {
       console.error("Prisma getAllCategories error:", e);
@@ -360,7 +362,9 @@ export async function getExpensesByMonth(monthKey) {
   if (isPrismaActive) {
     try {
       const res = await fetch(`${API_BASE}/api/expenses?month=${monthKey}&phone=${phone}`);
+      if (!res.ok) return [];
       const data = await res.json();
+      if (!Array.isArray(data)) return [];
       return data.map((e) => ({
         id: e.id,
         amount: Number(e.amount),
@@ -421,14 +425,14 @@ export async function getExpensesByMonth(monthKey) {
   return rows;
 }
 
-export async function insertExpense({ amount, note = "", type = "outflow", mode = "UPI", catId = "", date }) {
+export async function insertExpense({ amount, note = "", type = "outflow", mode = "UPI", catId = "", fromAccount = "", toAccount = "", tags = "", date }) {
   const phone = getUserPhone() || "default";
 
   if (isPrismaActive) {
     const res = await fetch(`${API_BASE}/api/expenses`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount, note, type, mode, catId, date, phone }),
+      body: JSON.stringify({ amount, note, type, mode, catId, fromAccount, toAccount, tags, date, phone }),
     });
     const e = await res.json();
     return {
@@ -438,6 +442,9 @@ export async function insertExpense({ amount, note = "", type = "outflow", mode 
       type: e.type || "outflow",
       mode: e.mode || "UPI",
       catId: e.catId || "none",
+      fromAccount: e.fromAccount || "",
+      toAccount: e.toAccount || "",
+      tags: e.tags || "",
       date: e.date,
     };
   }
@@ -462,7 +469,7 @@ export async function insertExpense({ amount, note = "", type = "outflow", mode 
     [id, amount, note, type, mode, cat_id, date]
   );
   saveSqliteDB();
-  return { id, amount, note, type, mode, catId: cat_id || "none", date };
+  return { id, amount, note, type, mode, catId: cat_id || "none", fromAccount, toAccount, tags, date };
 }
 
 export async function updateExpense(id, fields) {
@@ -717,3 +724,156 @@ export async function importDataFromJSON(jsonString) {
     return false;
   }
 }
+
+/* ================================================================== */
+/*  Accounts (Bank, Cash, Credit Card, Wallet)                        */
+/* ================================================================== */
+
+export async function getAllAccounts() {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    try {
+      const res = await fetch(`${API_BASE}/api/accounts?phone=${phone}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      console.error("Prisma getAllAccounts error:", e);
+      return [];
+    }
+  }
+  return [
+    { id: "acc_bank", name: "Main Bank Account", type: "Bank", balance: 50000 },
+    { id: "acc_cash", name: "Cash Wallet", type: "Cash", balance: 5000 },
+    { id: "acc_card", name: "Credit Card", type: "Credit Card", balance: 0 },
+  ];
+}
+
+export async function insertAccount({ name, type = "Bank", balance = 0 }) {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/accounts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, type, balance, phone }),
+    });
+    return await res.json();
+  }
+  return { id: uid(), name, type, balance };
+}
+
+export async function updateAccount(id, fields) {
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/accounts/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+    return await res.json();
+  }
+  return { id, ...fields };
+}
+
+export async function deleteAccount(id) {
+  if (isPrismaActive) {
+    await fetch(`${API_BASE}/api/accounts/${id}`, { method: "DELETE" });
+  }
+}
+
+/* ================================================================== */
+/*  Subscriptions & Recurring Bills                                   */
+/* ================================================================== */
+
+export async function getAllSubscriptions() {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    try {
+      const res = await fetch(`${API_BASE}/api/subscriptions?phone=${phone}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      console.error("Prisma getAllSubscriptions error:", e);
+      return [];
+    }
+  }
+  return [
+    { id: "sub_1", name: "Netflix", amount: 649, mode: "Credit Card", dueDay: 5 },
+    { id: "sub_2", name: "Broadband Internet", amount: 999, mode: "UPI", dueDay: 10 },
+    { id: "sub_3", name: "Spotify", amount: 119, mode: "UPI", dueDay: 15 },
+  ];
+}
+
+export async function insertSubscription({ name, amount, catId, mode = "UPI", dueDay = 1 }) {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/subscriptions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, amount, catId, mode, dueDay, phone }),
+    });
+    return await res.json();
+  }
+  return { id: uid(), name, amount, catId, mode, dueDay };
+}
+
+export async function deleteSubscription(id) {
+  if (isPrismaActive) {
+    await fetch(`${API_BASE}/api/subscriptions/${id}`, { method: "DELETE" });
+  }
+}
+
+/* ================================================================== */
+/*  Savings Goals                                                     */
+/* ================================================================== */
+
+export async function getAllSavingsGoals() {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    try {
+      const res = await fetch(`${API_BASE}/api/savings-goals?phone=${phone}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      console.error("Prisma getAllSavingsGoals error:", e);
+      return [];
+    }
+  }
+  return [
+    { id: "goal_1", name: "Emergency Fund", targetAmount: 100000, savedAmount: 35000 },
+    { id: "goal_2", name: "Vacation Trip", targetAmount: 40000, savedAmount: 15000 },
+  ];
+}
+
+export async function insertSavingsGoal({ name, targetAmount, savedAmount = 0 }) {
+  const phone = getUserPhone() || "default";
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/savings-goals`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, targetAmount, savedAmount, phone }),
+    });
+    return await res.json();
+  }
+  return { id: uid(), name, targetAmount, savedAmount };
+}
+
+export async function updateSavingsGoal(id, fields) {
+  if (isPrismaActive) {
+    const res = await fetch(`${API_BASE}/api/savings-goals/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+    return await res.json();
+  }
+  return { id, ...fields };
+}
+
+export async function deleteSavingsGoal(id) {
+  if (isPrismaActive) {
+    await fetch(`${API_BASE}/api/savings-goals/${id}`, { method: "DELETE" });
+  }
+}
+
