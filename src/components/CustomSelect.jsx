@@ -85,7 +85,10 @@ export default React.memo(function CustomSelect({
       }
     };
 
-    const handleScrollOrResize = () => {
+    const handleScrollOrResize = (e) => {
+      if (e && e.target && menuRef.current && (menuRef.current === e.target || menuRef.current.contains(e.target))) {
+        return;
+      }
       setIsOpen(false);
     };
 
