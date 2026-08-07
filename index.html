@@ -13,6 +13,18 @@
     <meta name="theme-color" content="#F2F2F7" />
     <meta name="description" content="Ledgerly - Modern Full-Stack Financial Expense & Inflow Tracker with interactive charts, mobile authentication, and budget analytics." />
     <title>Ledgerly | Smart Expense & Cashflow Tracker</title>
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem("expense_theme");
+          if (!t) {
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          document.documentElement.setAttribute("data-theme", t);
+          document.documentElement.style.backgroundColor = t === "dark" ? "#0C0E16" : "#F4F5F9";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

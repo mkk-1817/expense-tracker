@@ -1575,9 +1575,8 @@ input[type="date"] {
 
 /* Portal Floating Glass Select Menu */
 .glass-select-portal-menu {
-  position: absolute;
+  position: fixed;
   z-index: 9999;
-  max-height: 260px;
   background: var(--sys-bg-elevated);
   -webkit-backdrop-filter: blur(32px) saturate(220%);
   backdrop-filter: blur(32px) saturate(220%);
@@ -1585,6 +1584,8 @@ input[type="date"] {
   border: 1px solid var(--glass-border);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   animation: glassPortalIn 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -1596,8 +1597,9 @@ input[type="date"] {
 
 .glass-select-menu-inner {
   padding: 6px;
-  max-height: 250px;
+  max-height: 100%;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes glassPortalIn {

@@ -3,6 +3,7 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -41,6 +42,10 @@ export default function Navbar({
     setMonth(now.getMonth());
   };
 
+  const handleRefresh = () => {
+    window.location.reload();
+  };
+
   const now = new Date();
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
 
@@ -55,13 +60,22 @@ export default function Navbar({
           <div className="ios-nav-actions">
             <button
               className="ios-nav-btn"
+              onClick={handleRefresh}
+              aria-label="Refresh page"
+              title="Refresh page"
+            >
+              <RefreshRoundedIcon style={{ fontSize: 20 }} />
+            </button>
+            <button
+              className="ios-nav-btn"
               onClick={toggleTheme}
               aria-label={theme === "light" ? "Switch to dark appearance" : "Switch to light appearance"}
+              title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
             >
               {theme === "light" ? (
-                <DarkModeRoundedIcon style={{ fontSize: 22 }} />
+                <DarkModeRoundedIcon style={{ fontSize: 20 }} />
               ) : (
-                <LightModeRoundedIcon style={{ fontSize: 22 }} />
+                <LightModeRoundedIcon style={{ fontSize: 20 }} />
               )}
             </button>
           </div>

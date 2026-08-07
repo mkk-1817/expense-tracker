@@ -201,8 +201,9 @@ export default function ExpenseLedger() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("expense_theme", theme);
+    document.documentElement.style.backgroundColor = theme === "dark" ? "#0C0E16" : "#F4F5F9";
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#F2F2F7");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0C0E16" : "#F4F5F9");
   }, [theme]);
 
   useEffect(() => {

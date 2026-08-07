@@ -35,32 +35,30 @@ export default React.memo(function CustomSelect({
     }
     if (left < 12) left = 12;
 
-    const actualMenuHeight = menuRef.current
-      ? menuRef.current.offsetHeight
-      : Math.min(options.length * 42 + 12, 240);
-
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
 
-    let top;
-    let maxHeight = 260;
+    const openUpwards = spaceBelow < 160 && spaceAbove > spaceBelow;
 
-    if (spaceBelow >= actualMenuHeight || spaceBelow >= spaceAbove) {
-      // Open downwards
-      top = rect.bottom + 6;
-      maxHeight = Math.max(120, spaceBelow);
+    if (openUpwards) {
+      setMenuStyle({
+        position: "fixed",
+        bottom: `${window.innerHeight - rect.top + 6}px`,
+        top: undefined,
+        left: `${left}px`,
+        width: `${width}px`,
+        maxHeight: `${Math.max(100, Math.min(spaceAbove, 280))}px`,
+      });
     } else {
-      // Open upwards directly above trigger
-      top = rect.top - actualMenuHeight - 6;
-      maxHeight = Math.max(120, spaceAbove);
+      setMenuStyle({
+        position: "fixed",
+        top: `${rect.bottom + 6}px`,
+        bottom: undefined,
+        left: `${left}px`,
+        width: `${width}px`,
+        maxHeight: `${Math.max(100, Math.min(spaceBelow, 280))}px`,
+      });
     }
-
-    setMenuStyle({
-      top: Math.max(12, top),
-      left,
-      width,
-      maxHeight,
-    });
   };
 
   const toggleMenu = () => {
@@ -139,12 +137,7 @@ export default React.memo(function CustomSelect({
           <div
             ref={menuRef}
             className="glass-select-portal-menu"
-            style={{
-              top: `${menuStyle.top}px`,
-              left: `${menuStyle.left}px`,
-              width: `${menuStyle.width}px`,
-              maxHeight: menuStyle.maxHeight ? `${menuStyle.maxHeight}px` : undefined,
-            }}
+            style={menuStyle}
             role="listbox"
           >
             <div className="glass-select-menu-inner">
