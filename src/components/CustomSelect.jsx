@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
@@ -25,30 +25,53 @@ export default React.memo(function CustomSelect({
     ? String(value)
     : placeholder || (options[0] ? options[0].label : "Select");
 
-  const toggleMenu = () => {
-    if (!isOpen && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const width = bare ? 220 : Math.max(rect.width, 180);
-      let left = bare ? rect.right - width : rect.left;
-      if (left + width > window.innerWidth - 12) {
-        left = window.innerWidth - width - 12;
-      }
-      if (left < 12) left = 12;
-
-      let top = rect.bottom + 6;
-      // If opening downwards overflows the screen height, open upwards
-      if (top + 240 > window.innerHeight) {
-        top = rect.top - 240 - 6;
-      }
-
-      setMenuStyle({
-        top: Math.max(12, top),
-        left,
-        width,
-      });
+  const updatePosition = () => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const width = bare ? 220 : Math.max(rect.width, 180);
+    let left = bare ? rect.right - width : rect.left;
+    if (left + width > window.innerWidth - 12) {
+      left = window.innerWidth - width - 12;
     }
+    if (left < 12) left = 12;
+
+    const actualMenuHeight = menuRef.current
+      ? menuRef.current.offsetHeight
+      : Math.min(options.length * 42 + 12, 240);
+
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+
+    let top;
+    let maxHeight = 260;
+
+    if (spaceBelow >= actualMenuHeight || spaceBelow >= spaceAbove) {
+      // Open downwards
+      top = rect.bottom + 6;
+      maxHeight = Math.max(120, spaceBelow);
+    } else {
+      // Open upwards directly above trigger
+      top = rect.top - actualMenuHeight - 6;
+      maxHeight = Math.max(120, spaceAbove);
+    }
+
+    setMenuStyle({
+      top: Math.max(12, top),
+      left,
+      width,
+      maxHeight,
+    });
+  };
+
+  const toggleMenu = () => {
     setIsOpen((prev) => !prev);
   };
+
+  useLayoutEffect(() => {
+    if (isOpen) {
+      updatePosition();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -120,6 +143,7 @@ export default React.memo(function CustomSelect({
               top: `${menuStyle.top}px`,
               left: `${menuStyle.left}px`,
               width: `${menuStyle.width}px`,
+              maxHeight: menuStyle.maxHeight ? `${menuStyle.maxHeight}px` : undefined,
             }}
             role="listbox"
           >
