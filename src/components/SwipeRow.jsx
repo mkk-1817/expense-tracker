@@ -7,6 +7,7 @@ const ACTION_WIDTH = 76;
 export default function SwipeRow({ onEdit, onDelete, children }) {
   const [offset, setOffset] = useState(0);
   const [animating, setAnimating] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
   const drag = useRef(null);
   const openWidth = (onEdit ? ACTION_WIDTH : 0) + (onDelete ? ACTION_WIDTH : 0);
 
@@ -37,7 +38,6 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
     if (drag.current.axis !== "x") return;
 
     setAnimating(false);
-    // Rubber-band past the fully open position.
     const next = Math.min(0, drag.current.base + dx);
     setOffset(next < -openWidth ? -openWidth + (next + openWidth) / 4 : next);
   };
@@ -51,21 +51,30 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
     setOffset((current) => (current < -openWidth / 2 ? -openWidth : 0));
   };
 
-  const runAction = (action) => {
+  const runAction = (action, isDeleteAction = false) => {
     setAnimating(true);
     setOffset(0);
-    action();
+    if (isDeleteAction) {
+      setIsDeleting(true);
+      setTimeout(() => {
+        action();
+      }, 150);
+    } else {
+      action();
+    }
   };
 
+  const isOpen = offset < 0;
+
   return (
-    <div className="swipe">
-      <div className="swipe-actions" aria-hidden={offset === 0}>
+    <div className={`swipe${isDeleting ? " is-deleting" : ""}${isOpen ? " is-open" : ""}`}>
+      <div className="swipe-actions" aria-hidden={!isOpen}>
         {onEdit && (
           <button
             type="button"
             className="swipe-action edit"
-            tabIndex={offset === 0 ? -1 : 0}
-            onClick={() => runAction(onEdit)}
+            tabIndex={isOpen ? 0 : -1}
+            onClick={() => runAction(onEdit, false)}
           >
             <EditRoundedIcon style={{ fontSize: 20 }} />
             Edit
@@ -75,8 +84,8 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
           <button
             type="button"
             className="swipe-action delete"
-            tabIndex={offset === 0 ? -1 : 0}
-            onClick={() => runAction(onDelete)}
+            tabIndex={isOpen ? 0 : -1}
+            onClick={() => runAction(onDelete, true)}
           >
             <DeleteRoundedIcon style={{ fontSize: 20 }} />
             Delete
@@ -90,14 +99,6 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onClickCapture={(e) => {
-          if (offset !== 0) {
-            e.stopPropagation();
-            setAnimating(true);
-            setOffset(0);
-          }
-        }}
       >
         {children}
       </div>

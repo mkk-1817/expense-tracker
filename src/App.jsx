@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useLocation, useNavigate, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import Navbar from "./components/Navbar";
 import TabBar from "./components/TabBar";
@@ -12,10 +13,13 @@ import RecurringBills from "./components/RecurringBills";
 import TransactionModal from "./components/TransactionModal";
 import TransactionList from "./components/TransactionList";
 import ExportImportFooter from "./components/ExportImportFooter";
+import LoadingScreen from "./components/LoadingScreen";
+import { OverviewSkeleton, BudgetsSkeleton, AccountsSkeleton } from "./components/TabSkeletons";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 import {
+  initDB,
   getSetting,
   setSetting,
   getAllCategories,
@@ -178,15 +182,21 @@ function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
 /* ------------------------------------------------------------------ */
 
 export default function ExpenseLedger() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentPath = location.pathname.replace("/", "") || "overview";
+  const tab = TABS.some((t) => t.id === currentPath) ? currentPath : "overview";
+
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
-  const [tab, setTab] = useState("overview");
   const fileInputRef = useRef(null);
 
   const [userPhone, setUserPhoneState] = useState(getUserPhone());
   const [theme, setTheme] = useState(() => localStorage.getItem("expense_theme") || "light");
   const [toast, setToast] = useState("");
+  const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -215,6 +225,47 @@ export default function ExpenseLedger() {
   const [monthExpenses, setMonthExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const mKey = keyOf(year, month);
+
+  // Initial DB Boot check
+  useEffect(() => {
+    let mounted = true;
+    async function boot() {
+      try {
+        await initDB();
+      } catch (err) {
+        console.error("DB init warning:", err);
+      } finally {
+        if (mounted) setIsInitializing(false);
+      }
+    }
+    boot();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Silent refresh data in background without setting full loading state
+  const silentRefresh = useCallback(async () => {
+    if (!userPhone) return;
+    try {
+      const [curr, cats, accs, subs, exps] = await Promise.all([
+        getSetting("currency"),
+        getAllCategories(),
+        getAllAccounts(),
+        getAllSubscriptions(),
+        getExpensesByMonth(mKey),
+      ]);
+      setCurrency(curr || "₹");
+      setCategories(cats || []);
+      setAccounts(accs || []);
+      setSubscriptions(subs || []);
+      setMonthExpenses(exps || []);
+    } catch (err) {
+      console.error("Silent refresh error:", err);
+    }
+  }, [mKey, userPhone]);
+
   /* Subscriptions */
   const [editingSubs, setEditingSubs] = useState(false);
   const [newSubName, setNewSubName] = useState("");
@@ -226,7 +277,7 @@ export default function ExpenseLedger() {
     if (!newSubName.trim()) return;
     const amtVal = parseFloat(String(newSubAmount).replace(/[^0-9.]/g, "")) || 0;
     if (amtVal <= 0) return;
-    await insertSubscription({
+    const created = await insertSubscription({
       name: newSubName.trim(),
       amount: amtVal,
       mode: newSubMode,
@@ -234,31 +285,50 @@ export default function ExpenseLedger() {
     });
     setNewSubName("");
     setNewSubAmount("");
-    bump();
-  }, [newSubName, newSubAmount, newSubMode, newSubDueDay, bump, setNewSubName, setNewSubAmount]);
+    setToast("Bill added");
+    if (created && created.id) {
+      setSubscriptions((prev) => [...prev, created]);
+    }
+    silentRefresh();
+  }, [newSubName, newSubAmount, newSubMode, newSubDueDay, silentRefresh]);
 
   const handleDeleteSubscription = useCallback(
     async (id) => {
-      await deleteSubscription(id);
-      bump();
+      const prevSubs = [...subscriptions];
+      setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+      setToast("Bill deleted");
+
+      try {
+        await deleteSubscription(id);
+        silentRefresh();
+      } catch (err) {
+        console.error("Failed to delete bill:", err);
+        setSubscriptions(prevSubs);
+        setToast("Failed to delete bill");
+      }
     },
-    [bump]
+    [subscriptions, silentRefresh]
   );
 
   const handleLogBill = useCallback(
     async (sub) => {
-      await insertExpense({
-        amount: sub.amount,
-        note: `${sub.name} Bill`,
-        type: "outflow",
-        mode: sub.mode,
-        catId: sub.catId,
-        date: todayISO(),
-      });
-      setToast(`Logged ${sub.name}`);
-      bump();
+      setToast(`Logging ${sub.name}…`);
+      try {
+        await insertExpense({
+          amount: sub.amount,
+          note: `${sub.name} Bill`,
+          type: "outflow",
+          mode: sub.mode,
+          catId: sub.catId,
+          date: todayISO(),
+        });
+        setToast(`Logged ${sub.name}`);
+        silentRefresh();
+      } catch (err) {
+        setToast("Failed to log bill");
+      }
     },
-    [bump]
+    [silentRefresh]
   );
 
   /* Accounts */
@@ -272,28 +342,48 @@ export default function ExpenseLedger() {
   const handleUpdateAccountBalance = useCallback(
     async (id, balanceVal) => {
       const num = parseFloat(String(balanceVal).replace(/[^0-9.]/g, "")) || 0;
-      await updateAccount(id, { balance: num });
+      setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, balance: num } : a)));
       setEditingAccId(null);
-      bump();
+      try {
+        await updateAccount(id, { balance: num });
+        silentRefresh();
+      } catch (err) {
+        setToast("Failed to update balance");
+        silentRefresh();
+      }
     },
-    [bump, setEditingAccId]
+    [silentRefresh]
   );
 
   const handleAddAccount = useCallback(async () => {
     if (!newAccName.trim()) return;
     const num = parseFloat(String(newAccBalance).replace(/[^0-9.]/g, "")) || 0;
-    await insertAccount({ name: newAccName.trim(), type: newAccType, balance: num });
+    const created = await insertAccount({ name: newAccName.trim(), type: newAccType, balance: num });
     setNewAccName("");
     setNewAccBalance("");
-    bump();
-  }, [newAccName, newAccType, newAccBalance, bump, setNewAccName, setNewAccBalance]);
+    setToast("Account added");
+    if (created && created.id) {
+      setAccounts((prev) => [...prev, created]);
+    }
+    silentRefresh();
+  }, [newAccName, newAccType, newAccBalance, silentRefresh]);
 
   const handleDeleteAccount = useCallback(
     async (id) => {
-      await deleteAccount(id);
-      bump();
+      const prevAccs = [...accounts];
+      setAccounts((prev) => prev.filter((a) => a.id !== id));
+      setToast("Account deleted");
+
+      try {
+        await deleteAccount(id);
+        silentRefresh();
+      } catch (err) {
+        console.error("Failed to delete account:", err);
+        setAccounts(prevAccs);
+        setToast("Failed to delete account");
+      }
     },
-    [bump]
+    [accounts, silentRefresh]
   );
 
   /* Search, filter & sort */
@@ -303,7 +393,6 @@ export default function ExpenseLedger() {
   const [filterType, setFilterType] = useState("all");
   const [sortBy, setSortBy] = useState("date-desc");
 
-  const mKey = keyOf(year, month);
   const isThisMonth = year === now.getFullYear() && month === now.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const pace = isThisMonth ? now.getDate() / daysInMonth : null;
@@ -415,7 +504,7 @@ export default function ExpenseLedger() {
     return result;
   }, [monthExpenses, searchQuery, filterType, filterMode, filterCat, sortBy, categoryMap]);
 
-  /* Paging resets itself whenever the query changes, without an effect. */
+  /* Paging resets itself whenever the query changes */
   const filterKey = `${searchQuery}|${filterType}|${filterMode}|${filterCat}|${sortBy}|${mKey}`;
   const [paging, setPaging] = useState({ key: filterKey, count: PAGE_STEP });
   const visibleCount = paging.key === filterKey ? paging.count : PAGE_STEP;
@@ -441,6 +530,7 @@ export default function ExpenseLedger() {
   const [fromAcc, setFromAcc] = useState("");
   const [toAcc, setToAcc] = useState("");
   const [customDate, setCustomDate] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const defaultDate = isThisMonth ? todayISO() : `${mKey}-01`;
   const date = customDate || defaultDate;
@@ -458,7 +548,7 @@ export default function ExpenseLedger() {
     setCatId("");
     setCustomDate("");
     setSheetOpen(true);
-  }, [setEditingExpense, setAmt, setNote, setType, setMode, setCatId, setCustomDate, setSheetOpen]);
+  }, []);
 
   const openEditSheet = useCallback(
     (id) => {
@@ -473,8 +563,7 @@ export default function ExpenseLedger() {
       setCustomDate(expense.date);
       setSheetOpen(true);
     },
-    [monthExpenses, setEditingExpense, setAmt, setNote, setType, setMode, setCatId,
-     setCustomDate, setSheetOpen]
+    [monthExpenses]
   );
 
   const selectedFromAccount = useMemo(
@@ -489,57 +578,107 @@ export default function ExpenseLedger() {
 
   const submitTransaction = useCallback(async () => {
     const value = parseFloat(String(amt).replace(/[^0-9.]/g, ""));
-    if (!value || value <= 0) return;
+    if (!value || value <= 0 || isSubmitting) return;
 
+    setIsSubmitting(true);
     const fallbackNote =
       type === "transfer" ? "Cash Withdrawal / Transfer" : type === "inflow" ? "Income" : "Expense";
-
-    if (editingExpense) {
-      await updateExpense(editingExpense.id, {
-        amount: value,
-        note: note.trim() || fallbackNote,
-        type,
-        mode,
-        catId,
-        date,
-      });
-      setToast("Transaction updated");
-    } else {
-      await insertExpense({
-        amount: value,
-        note: note.trim() || fallbackNote,
-        type,
-        mode,
-        catId,
-        fromAccount: effectiveFromAcc,
-        toAccount: effectiveToAcc,
-        date,
-      });
-      setToast("Transaction added");
-    }
+    const targetDate = date || defaultDate;
 
     setSheetOpen(false);
-    setEditingExpense(null);
-    setAmt("");
-    setNote("");
-    bump();
-  }, [amt, note, type, mode, catId, effectiveFromAcc, effectiveToAcc, date, editingExpense, bump,
-      setToast, setSheetOpen, setEditingExpense, setAmt, setNote]);
+
+    if (editingExpense) {
+      setMonthExpenses((prev) =>
+        prev.map((e) =>
+          e.id === editingExpense.id
+            ? { ...e, amount: value, note: note.trim() || fallbackNote, type, mode, catId, date: targetDate }
+            : e
+        )
+      );
+      setToast("Transaction updated");
+
+      try {
+        await updateExpense(editingExpense.id, {
+          amount: value,
+          note: note.trim() || fallbackNote,
+          type,
+          mode,
+          catId,
+          date: targetDate,
+        });
+        await silentRefresh();
+      } catch (err) {
+        setToast("Failed to save transaction changes");
+        bump();
+      } finally {
+        setIsSubmitting(false);
+        setEditingExpense(null);
+        setAmt("");
+        setNote("");
+      }
+    } else {
+      const tempId = "temp_" + Date.now();
+      const newTx = {
+        id: tempId,
+        amount: value,
+        note: note.trim() || fallbackNote,
+        type,
+        mode,
+        catId: catId || "none",
+        fromAccount: effectiveFromAcc,
+        toAccount: effectiveToAcc,
+        date: targetDate,
+      };
+
+      setMonthExpenses((prev) => [newTx, ...prev]);
+      setToast("Transaction added");
+
+      try {
+        await insertExpense({
+          amount: value,
+          note: note.trim() || fallbackNote,
+          type,
+          mode,
+          catId,
+          fromAccount: effectiveFromAcc,
+          toAccount: effectiveToAcc,
+          date: targetDate,
+        });
+        await silentRefresh();
+      } catch (err) {
+        setToast("Failed to add transaction");
+        setMonthExpenses((prev) => prev.filter((e) => e.id !== tempId));
+      } finally {
+        setIsSubmitting(false);
+        setAmt("");
+        setNote("");
+      }
+    }
+  }, [amt, note, type, mode, catId, effectiveFromAcc, effectiveToAcc, date, defaultDate, editingExpense, isSubmitting, silentRefresh, bump]);
 
   const applyPreset = useCallback((preset) => {
     setAmt(String(preset.amount));
     setNote(preset.note);
     setType(preset.type);
     setMode(preset.mode);
-  }, [setAmt, setNote, setType, setMode]);
+  }, []);
 
   const removeExpense = useCallback(
     async (id) => {
-      await deleteExpense(id);
+      const prevExpenses = [...monthExpenses];
+      setMonthExpenses((prev) => prev.filter((e) => e.id !== id));
       setToast("Transaction deleted");
-      bump();
+
+      try {
+        await deleteExpense(id);
+        silentRefresh();
+      } catch (err) {
+        console.error("Failed to delete transaction:", err);
+        setMonthExpenses(prevExpenses);
+        setToast("Failed to delete transaction");
+      }
     },
-    [bump]
+    [monthExpenses, silentRefresh]
   );
 
   /* Dropdown options */
@@ -606,45 +745,75 @@ export default function ExpenseLedger() {
   const handleSetBudget = useCallback(
     async (id, v) => {
       const n = typeof v === "number" ? v : parseFloat(String(v).replace(/[^0-9.]/g, "")) || 0;
-      await updateCategory(id, { budget: n });
-      bump();
+      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, budget: n } : c)));
+      try {
+        await updateCategory(id, { budget: n });
+        silentRefresh();
+      } catch (err) {
+        silentRefresh();
+      }
     },
-    [bump]
+    [silentRefresh]
   );
 
   const renameCat = useCallback(
     async (id, name) => {
-      await updateCategory(id, { name });
-      bump();
+      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
+      try {
+        await updateCategory(id, { name });
+        silentRefresh();
+      } catch (err) {
+        silentRefresh();
+      }
     },
-    [bump]
+    [silentRefresh]
   );
 
   const addCat = useCallback(async () => {
     if (!newCat.trim()) return;
-    await insertCategory({
+    const bVal = parseFloat(String(newBudget).replace(/[^0-9.]/g, "")) || 0;
+    const created = await insertCategory({
       name: newCat.trim(),
-      budget: parseFloat(String(newBudget).replace(/[^0-9.]/g, "")) || 0,
+      budget: bVal,
     });
     setNewCat("");
     setNewBudget("");
-    bump();
-  }, [newCat, newBudget, bump, setNewCat, setNewBudget]);
+    setToast("Category added");
+    if (created && created.id) {
+      setCategories((prev) => [...prev, created]);
+    }
+    silentRefresh();
+  }, [newCat, newBudget, silentRefresh]);
 
   const removeCat = useCallback(
     async (id) => {
-      await deleteCategory(id);
-      bump();
+      const prevCats = [...categories];
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      setToast("Category deleted");
+
+      try {
+        await deleteCategory(id);
+        silentRefresh();
+      } catch (err) {
+        console.error("Failed to delete category:", err);
+        setCategories(prevCats);
+        setToast("Failed to delete category");
+      }
     },
-    [bump]
+    [categories, silentRefresh]
   );
 
   const handleCurrencyChange = useCallback(
     async (value) => {
-      await setSetting("currency", value);
-      bump();
+      setCurrency(value);
+      try {
+        await setSetting("currency", value);
+        silentRefresh();
+      } catch (err) {
+        bump();
+      }
     },
-    [bump]
+    [silentRefresh, bump]
   );
 
   /* Backup & restore */
@@ -692,7 +861,7 @@ export default function ExpenseLedger() {
     setConfirmClear(false);
     setToast("All data erased");
     bump();
-  }, [bump, setConfirmClear, setToast]);
+  }, [bump]);
 
   const sortedCats = useMemo(
     () =>
@@ -709,10 +878,18 @@ export default function ExpenseLedger() {
     setUserPhoneState("");
   };
 
-  const changeTab = useCallback((next) => {
-    setTab(next);
-    window.scrollTo({ top: 0 });
-  }, []);
+  const changeTab = useCallback(
+    (next) => {
+      const targetPath = next === "overview" ? "/" : `/${next}`;
+      navigate(targetPath);
+      window.scrollTo({ top: 0 });
+    },
+    [navigate]
+  );
+
+  if (isInitializing) {
+    return <LoadingScreen message="Setting up your ledger…" />;
+  }
 
   if (!userPhone) {
     return (
@@ -723,7 +900,7 @@ export default function ExpenseLedger() {
     );
   }
 
-  const activeTab = TABS.find((t) => t.id === tab);
+  const activeTab = TABS.find((t) => t.id === tab) || TABS[0];
 
   return (
     <div className="ios-app">
@@ -740,138 +917,165 @@ export default function ExpenseLedger() {
       />
 
       <main className="ios-shell ios-main">
-        {tab === "overview" && (
-          <>
-            <HeroHeader
-              totalSpent={totalSpent}
-              totalInflow={totalInflow}
-              netBalance={netBalance}
-              savingsRate={savingsRate}
-              totalBudget={totalBudget}
-              money={money}
-              pace={pace}
-              daysInMonth={daysInMonth}
-              nowDate={now.getDate()}
-            />
-            <CashflowBarChart
-              expenses={monthExpenses}
-              month={month}
-              year={year}
-              currency={currency}
-            />
-            <DonutChart categories={categories} spentBy={spentBy} currency={currency} />
-          </>
-        )}
-
-        {tab === "accounts" && (
-          <>
-            <AccountList
-              accounts={accounts}
-              totalBankBalance={totalBankBalance}
-              money={money}
-              editingAccounts={editingAccounts}
-              setEditingAccounts={setEditingAccounts}
-              editingAccId={editingAccId}
-              setEditingAccId={setEditingAccId}
-              editingAccBal={editingAccBal}
-              setEditingAccBal={setEditingAccBal}
-              newAccName={newAccName}
-              setNewAccName={setNewAccName}
-              newAccType={newAccType}
-              setNewAccType={setNewAccType}
-              newAccBalance={newAccBalance}
-              setNewAccBalance={setNewAccBalance}
-              handleUpdateAccountBalance={handleUpdateAccountBalance}
-              handleAddAccount={handleAddAccount}
-              handleDeleteAccount={handleDeleteAccount}
-            />
-            <RecurringBills
-              subscriptions={subscriptions}
-              money={money}
-              editingSubs={editingSubs}
-              setEditingSubs={setEditingSubs}
-              newSubName={newSubName}
-              setNewSubName={setNewSubName}
-              newSubAmount={newSubAmount}
-              setNewSubAmount={setNewSubAmount}
-              newSubMode={newSubMode}
-              setNewSubMode={setNewSubMode}
-              newSubDueDay={newSubDueDay}
-              setNewSubDueDay={setNewSubDueDay}
-              paymentModeOptions={paymentModeOptions}
-              handleAddSubscription={handleAddSubscription}
-              handleDeleteSubscription={handleDeleteSubscription}
-              onLogBill={handleLogBill}
-            />
-          </>
-        )}
-
-        {tab === "budgets" && (
-          <CategoryBudgets
-            sortedCats={sortedCats}
-            spentBy={spentBy}
-            money={money}
-            editing={editing}
-            setEditing={setEditing}
-            renameCat={renameCat}
-            handleSetBudget={handleSetBudget}
-            removeCat={removeCat}
-            newCat={newCat}
-            setNewCat={setNewCat}
-            newBudget={newBudget}
-            setNewBudget={setNewBudget}
-            addCat={addCat}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              loading ? (
+                <OverviewSkeleton />
+              ) : (
+                <>
+                  <HeroHeader
+                    totalSpent={totalSpent}
+                    totalInflow={totalInflow}
+                    netBalance={netBalance}
+                    savingsRate={savingsRate}
+                    totalBudget={totalBudget}
+                    money={money}
+                    pace={pace}
+                    daysInMonth={daysInMonth}
+                    nowDate={now.getDate()}
+                  />
+                  <CashflowBarChart
+                    expenses={monthExpenses}
+                    month={month}
+                    year={year}
+                    currency={currency}
+                  />
+                  <DonutChart categories={categories} spentBy={spentBy} currency={currency} />
+                </>
+              )
+            }
           />
-        )}
-
-        {tab === "activity" && (
-          <TransactionList
-            MONTHS={MONTHS}
-            month={month}
-            processedExpenses={processedExpenses}
-            monthExpenses={monthExpenses}
-            money={money}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            filterType={filterType}
-            setFilterType={setFilterType}
-            filterMode={filterMode}
-            setFilterMode={setFilterMode}
-            filterCat={filterCat}
-            setFilterCat={setFilterCat}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            loading={loading}
-            visibleExpenses={visibleExpenses}
-            categoryMap={categoryMap}
-            monthShort={monthShort}
-            removeExpense={removeExpense}
-            onEditExpense={openEditSheet}
-            filterCategoryOptions={filterCategoryOptions}
-            paymentModeOptions={paymentModeOptions}
-            sortOptions={sortOptions}
-            hasMore={visibleCount < processedExpenses.length}
-            onLoadMore={loadMore}
+          <Route path="/overview" element={<Navigate to="/" replace />} />
+          <Route
+            path="/accounts"
+            element={
+              loading ? (
+                <AccountsSkeleton />
+              ) : (
+                <>
+                  <AccountList
+                    accounts={accounts}
+                    totalBankBalance={totalBankBalance}
+                    money={money}
+                    editingAccounts={editingAccounts}
+                    setEditingAccounts={setEditingAccounts}
+                    editingAccId={editingAccId}
+                    setEditingAccId={setEditingAccId}
+                    editingAccBal={editingAccBal}
+                    setEditingAccBal={setEditingAccBal}
+                    newAccName={newAccName}
+                    setNewAccName={setNewAccName}
+                    newAccType={newAccType}
+                    setNewAccType={setNewAccType}
+                    newAccBalance={newAccBalance}
+                    setNewAccBalance={setNewAccBalance}
+                    handleUpdateAccountBalance={handleUpdateAccountBalance}
+                    handleAddAccount={handleAddAccount}
+                    handleDeleteAccount={handleDeleteAccount}
+                  />
+                  <RecurringBills
+                    subscriptions={subscriptions}
+                    money={money}
+                    editingSubs={editingSubs}
+                    setEditingSubs={setEditingSubs}
+                    newSubName={newSubName}
+                    setNewSubName={setNewSubName}
+                    newSubAmount={newSubAmount}
+                    setNewSubAmount={setNewSubAmount}
+                    newSubMode={newSubMode}
+                    setNewSubMode={setNewSubMode}
+                    newSubDueDay={newSubDueDay}
+                    setNewSubDueDay={setNewSubDueDay}
+                    paymentModeOptions={paymentModeOptions}
+                    handleAddSubscription={handleAddSubscription}
+                    handleDeleteSubscription={handleDeleteSubscription}
+                    onLogBill={handleLogBill}
+                  />
+                </>
+              )
+            }
           />
-        )}
-
-        {tab === "settings" && (
-          <ExportImportFooter
-            currency={currency}
-            handleCurrencyChange={handleCurrencyChange}
-            currencyOptions={currencyOptions}
-            handleExportCSV={handleExportCSV}
-            handleExportJSON={handleExportJSON}
-            fileInputRef={fileInputRef}
-            handleImport={handleImport}
-            confirmClear={confirmClear}
-            setConfirmClear={setConfirmClear}
-            handleResetAll={clearAll}
-            dbProviderName={getActiveDbProviderName()}
-            userPhone={userPhone}
-            onLogout={handleLogout}
+          <Route
+            path="/budgets"
+            element={
+              loading ? (
+                <BudgetsSkeleton />
+              ) : (
+                <CategoryBudgets
+                  sortedCats={sortedCats}
+                  spentBy={spentBy}
+                  money={money}
+                  editing={editing}
+                  setEditing={setEditing}
+                  renameCat={renameCat}
+                  handleSetBudget={handleSetBudget}
+                  removeCat={removeCat}
+                  newCat={newCat}
+                  setNewCat={setNewCat}
+                  newBudget={newBudget}
+                  setNewBudget={setNewBudget}
+                  addCat={addCat}
+                />
+              )
+            }
           />
-        )}
+          <Route
+            path="/activity"
+            element={
+              <TransactionList
+                MONTHS={MONTHS}
+                month={month}
+                processedExpenses={processedExpenses}
+                monthExpenses={monthExpenses}
+                money={money}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                filterType={filterType}
+                setFilterType={setFilterType}
+                filterMode={filterMode}
+                setFilterMode={setFilterMode}
+                filterCat={filterCat}
+                setFilterCat={setFilterCat}
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                loading={loading}
+                visibleExpenses={visibleExpenses}
+                categoryMap={categoryMap}
+                monthShort={monthShort}
+                removeExpense={removeExpense}
+                onEditExpense={openEditSheet}
+                filterCategoryOptions={filterCategoryOptions}
+                paymentModeOptions={paymentModeOptions}
+                sortOptions={sortOptions}
+                hasMore={visibleCount < processedExpenses.length}
+                onLoadMore={loadMore}
+              />
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ExportImportFooter
+                currency={currency}
+                handleCurrencyChange={handleCurrencyChange}
+                currencyOptions={currencyOptions}
+                handleExportCSV={handleExportCSV}
+                handleExportJSON={handleExportJSON}
+                fileInputRef={fileInputRef}
+                handleImport={handleImport}
+                confirmClear={confirmClear}
+                setConfirmClear={setConfirmClear}
+                handleResetAll={clearAll}
+                dbProviderName={getActiveDbProviderName()}
+                userPhone={userPhone}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       <button className="ios-fab" onClick={openAddSheet} aria-label="Add transaction">
@@ -890,6 +1094,7 @@ export default function ExpenseLedger() {
         }}
         isEditing={Boolean(editingExpense)}
         onSubmit={submitTransaction}
+        isSubmitting={isSubmitting}
         type={type}
         setType={setType}
         amt={amt}

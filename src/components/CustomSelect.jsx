@@ -1,96 +1,153 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import UnfoldMoreRoundedIcon from "@mui/icons-material/UnfoldMoreRounded";
-import BottomSheet from "./BottomSheet";
-
-/* Phones and narrow windows get a native-feeling action sheet; roomy pointer
-   setups keep the inline popover. */
-const shouldUseSheetPicker = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(pointer: coarse), (max-width: 620px)").matches;
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 
 export default React.memo(function CustomSelect({
   value,
   onChange,
-  options,
+  options = [],
   placeholder,
   ariaLabel,
   bare = false,
+  icon: IconComponent,
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef(null);
-  const list = useMemo(() => options || [], [options]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState({ top: 0, left: 0, width: 200 });
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
+  const selected = options.find((o) => String(o.value) === String(value));
+
+  const displayLabel = selected
+    ? selected.label
+    : value
+    ? String(value)
+    : placeholder || (options[0] ? options[0].label : "Select");
+
+  const toggleMenu = () => {
+    if (!isOpen && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const width = bare ? 220 : Math.max(rect.width, 180);
+      let left = bare ? rect.right - width : rect.left;
+      if (left + width > window.innerWidth - 12) {
+        left = window.innerWidth - width - 12;
       }
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, [open]);
+      if (left < 12) left = 12;
 
-  const selected = useMemo(
-    () => list.find((o) => String(o.value) === String(value)),
-    [list, value]
-  );
+      let top = rect.bottom + 6;
+      // If opening downwards overflows the screen height, open upwards
+      if (top + 240 > window.innerHeight) {
+        top = rect.top - 240 - 6;
+      }
 
-  const pick = (next) => {
-    onChange(next);
-    setOpen(false);
+      setMenuStyle({
+        top: Math.max(12, top),
+        left,
+        width,
+      });
+    }
+    setIsOpen((prev) => !prev);
   };
 
-  const optionList = list.map((opt) => {
-    const isSelected = String(opt.value) === String(value);
-    return (
-      <button
-        key={opt.value}
-        type="button"
-        className={`picker-option${isSelected ? " is-selected" : ""}`}
-        onClick={() => pick(opt.value)}
-      >
-        <span>{opt.label}</span>
-        {isSelected && <CheckRoundedIcon style={{ fontSize: 19 }} />}
-      </button>
-    );
-  });
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleClickOutside = (e) => {
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(e.target) &&
+        menuRef.current &&
+        !menuRef.current.contains(e.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleScrollOrResize = () => {
+      setIsOpen(false);
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handleClickOutside);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const handleSelect = (optValue) => {
+    onChange(optValue);
+    setIsOpen(false);
+  };
 
   return (
-    <div className={`select-wrap${bare ? " bare" : ""}`} ref={containerRef}>
+    <div className={`glass-select-wrap${bare ? " bare" : ""}`}>
       <button
+        ref={triggerRef}
         type="button"
-        className="select-trigger"
+        className={`glass-select-trigger${isOpen ? " is-open" : ""}`}
+        onClick={toggleMenu}
         aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        aria-expanded={isOpen}
       >
-        <span className="select-value">
-          {selected ? selected.label : placeholder || "Select"}
-        </span>
-        <span className="select-caret">
-          <UnfoldMoreRoundedIcon style={{ fontSize: 17 }} />
+        {IconComponent && (
+          <span className="glass-select-icon">
+            <IconComponent style={{ fontSize: 18 }} />
+          </span>
+        )}
+        <span className="glass-select-value">{displayLabel}</span>
+        <span className={`glass-select-caret${isOpen ? " is-active" : ""}`}>
+          <KeyboardArrowDownRoundedIcon style={{ fontSize: 18 }} />
         </span>
       </button>
 
-      {open && shouldUseSheetPicker() && (
-        <BottomSheet
-          isOpen
-          onClose={() => setOpen(false)}
-          title={ariaLabel || "Select"}
-          zIndex={250}
-        >
-          <div className="ios-list">{optionList}</div>
-        </BottomSheet>
-      )}
-
-      {open && !shouldUseSheetPicker() && (
-        <div className="select-popover" role="listbox">
-          {optionList}
-        </div>
-      )}
+      {isOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="glass-select-portal-menu"
+            style={{
+              top: `${menuStyle.top}px`,
+              left: `${menuStyle.left}px`,
+              width: `${menuStyle.width}px`,
+            }}
+            role="listbox"
+          >
+            <div className="glass-select-menu-inner">
+              {options.map((opt) => {
+                const isSelected = String(opt.value) === String(value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`glass-select-item${isSelected ? " is-selected" : ""}`}
+                    onClick={() => handleSelect(opt.value)}
+                    role="option"
+                    aria-selected={isSelected}
+                  >
+                    <span className="glass-select-item-label">{opt.label}</span>
+                    {isSelected && (
+                      <span className="glass-select-check">
+                        <CheckRoundedIcon style={{ fontSize: 16 }} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 });

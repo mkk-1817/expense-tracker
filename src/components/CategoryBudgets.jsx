@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import RemoveCircleRoundedIcon from "@mui/icons-material/RemoveCircleRounded";
 import Gauge from "./Gauge";
 
@@ -77,7 +77,17 @@ export default function CategoryBudgets({
   setNewBudget,
   addCat,
 }) {
+  const [isAddingCat, setIsAddingCat] = useState(false);
   const cats = sortedCats || [];
+
+  const handleAdd = async () => {
+    setIsAddingCat(true);
+    try {
+      await addCat();
+    } finally {
+      setIsAddingCat(false);
+    }
+  };
 
   return (
     <section className="ios-section">
@@ -162,7 +172,7 @@ export default function CategoryBudgets({
                   placeholder="e.g. Coffee"
                   value={newCat || ""}
                   onChange={(e) => setNewCat && setNewCat(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addCat && addCat()}
+                  onKeyDown={(e) => e.key === "Enter" && addCat && handleAdd()}
                 />
               </div>
             </div>
@@ -175,18 +185,24 @@ export default function CategoryBudgets({
                   placeholder="0"
                   value={newBudget || ""}
                   onChange={(e) => setNewBudget && setNewBudget(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addCat && addCat()}
+                  onKeyDown={(e) => e.key === "Enter" && addCat && handleAdd()}
                 />
               </div>
             </div>
           </div>
           <button
             className="ios-btn block"
-            onClick={addCat}
-            disabled={!String(newCat || "").trim()}
+            onClick={handleAdd}
+            disabled={!String(newCat || "").trim() || isAddingCat}
             style={{ marginTop: 4 }}
           >
-            Add Category
+            {isAddingCat ? (
+              <>
+                <span className="spinner-sm" /> Adding Category…
+              </>
+            ) : (
+              "Add Category"
+            )}
           </button>
         </>
       )}
