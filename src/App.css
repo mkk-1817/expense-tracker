@@ -1,71 +1,76 @@
 /* ==================================================================
-   Ledgerly — iOS design system
-   Tokens mirror Apple's system palette so the app reads as native on
-   iPhone. Everything below assumes a single scrolling column with a
-   translucent nav bar on top and a tab bar pinned to the home bar.
+   Ledgerly — iOS 26 Design System
+   Atmospheric glassmorphism, dynamic ambient backdrops, neon accenting,
+   and ultra-crisp specular highlights.
    ================================================================== */
 
 :root, [data-theme="light"] {
-  --sys-bg: #FFFFFF;
-  --sys-bg-grouped: #F2F2F7;
+  --sys-bg: #F4F5F9;
+  --sys-bg-grouped: #F4F5F9;
   --sys-bg-elevated: #FFFFFF;
-  --sys-bg-inset: #F2F2F7;
-  --sys-fill: rgba(120, 120, 128, 0.12);
-  --sys-fill-strong: rgba(120, 120, 128, 0.20);
-  --separator: rgba(60, 60, 67, 0.18);
+  --sys-bg-inset: #EEF0F6;
+  --sys-fill: rgba(120, 120, 128, 0.09);
+  --sys-fill-strong: rgba(120, 120, 128, 0.16);
+  --separator: rgba(60, 60, 67, 0.12);
 
-  --label: #000000;
-  --label-2: rgba(60, 60, 67, 0.60);
-  --label-3: rgba(60, 60, 67, 0.32);
+  --label: #0A0B0E;
+  --label-2: rgba(40, 42, 50, 0.65);
+  --label-3: rgba(40, 42, 50, 0.38);
 
-  --tint: #17924B;
-  --tint-solid: #34C759;
-  --tint-soft: rgba(52, 199, 89, 0.14);
-  --red: #E5342A;
-  --red-solid: #FF3B30;
-  --red-soft: rgba(255, 59, 48, 0.12);
-  --blue: #007AFF;
-  --blue-soft: rgba(0, 122, 255, 0.12);
-  --orange: #F08000;
-  --purple: #9A3FD4;
-  --nav-blur: rgba(249, 249, 249, 0.82);
-  --tab-blur: rgba(249, 249, 249, 0.86);
-  --scrim: rgba(0, 0, 0, 0.32);
-  --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.18);
-  --thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --tint: #059669;
+  --tint-solid: #10B981;
+  --tint-soft: rgba(16, 185, 129, 0.14);
+  --tint-glow: rgba(16, 185, 129, 0.25);
+  --red: #EF4444;
+  --red-solid: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.14);
+  --blue: #3B82F6;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --orange: #F59E0B;
+  --purple: #8B5CF6;
+  --nav-blur: rgba(244, 245, 249, 0.85);
+  --tab-blur: rgba(244, 245, 249, 0.90);
+  --scrim: rgba(15, 23, 42, 0.35);
+  --shadow-sheet: 0 -12px 48px rgba(0, 0, 0, 0.12);
+  --thumb-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.05);
 }
 
 [data-theme="dark"] {
-  --sys-bg: #000000;
-  --sys-bg-grouped: #000000;
-  --sys-bg-elevated: #1C1C1E;
-  --sys-bg-inset: #2C2C2E;
-  --sys-fill: rgba(120, 120, 128, 0.24);
-  --sys-fill-strong: rgba(120, 120, 128, 0.36);
-  --separator: rgba(84, 84, 88, 0.65);
+  --sys-bg: #0C0E16;
+  --sys-bg-grouped: #0C0E16;
+  --sys-bg-elevated: #161824;
+  --sys-bg-inset: #1E2130;
+  --sys-fill: rgba(255, 255, 255, 0.08);
+  --sys-fill-strong: rgba(255, 255, 255, 0.16);
+  --separator: rgba(255, 255, 255, 0.10);
 
   --label: #FFFFFF;
-  --label-2: rgba(235, 235, 245, 0.60);
-  --label-3: rgba(235, 235, 245, 0.30);
+  --label-2: rgba(240, 242, 254, 0.68);
+  --label-3: rgba(240, 242, 254, 0.38);
 
-  --tint: #30D158;
-  --tint-solid: #30D158;
-  --tint-soft: rgba(48, 209, 88, 0.18);
-  --red: #FF453A;
-  --red-solid: #FF453A;
-  --red-soft: rgba(255, 69, 58, 0.18);
-  --blue: #0A84FF;
-  --blue-soft: rgba(10, 132, 255, 0.18);
-  --orange: #FF9F0A;
-  --purple: #BF5AF2;
-  --nav-blur: rgba(22, 22, 24, 0.78);
-  --tab-blur: rgba(22, 22, 24, 0.86);
-  --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.6);
-  --thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  --tint: #10B981;
+  --tint-solid: #34D399;
+  --tint-soft: rgba(52, 211, 153, 0.18);
+  --tint-glow: rgba(52, 211, 153, 0.35);
+  --red: #F87171;
+  --red-solid: #EF4444;
+  --red-soft: rgba(248, 113, 113, 0.20);
+  --blue: #60A5FA;
+  --blue-soft: rgba(96, 165, 250, 0.20);
+  --orange: #FBBF24;
+  --purple: #A78BFA;
+  --nav-blur: rgba(12, 14, 22, 0.85);
+  --tab-blur: rgba(12, 14, 22, 0.90);
+  --scrim: rgba(0, 0, 0, 0.65);
+  --shadow-sheet: 0 -12px 50px rgba(0, 0, 0, 0.8);
+  --thumb-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
-/* ---------- App shell ---------------------------------------------- */
+/* ---------- App shell & Ambient Mesh ---------------------------------- */
 
 .ios-app {
   min-height: 100vh;
@@ -73,8 +78,29 @@
   background: var(--sys-bg-grouped);
   color: var(--label);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
-  letter-spacing: -0.01em;
+    "Segoe UI", Roboto, system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Atmospheric Glowing Ambient Background Mesh */
+.ios-app::before {
+  content: "";
+  position: fixed;
+  top: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120vw;
+  height: 80vh;
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.15), rgba(96, 165, 250, 0.10) 40%, rgba(167, 139, 250, 0.05) 70%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(60px);
+}
+
+[data-theme="dark"] .ios-app::before {
+  background: radial-gradient(circle at 50% 15%, rgba(16, 185, 129, 0.22), rgba(59, 130, 246, 0.14) 45%, rgba(139, 92, 246, 0.10) 75%, transparent 100%);
 }
 
 .ios-shell {
@@ -102,25 +128,54 @@
 
 /* ---------- Navigation bar ----------------------------------------- */
 
+/* ---------- Liquid Glass Navigation Bar -------------------------------- */
+
 .ios-nav {
   position: sticky;
-  top: 0;
+  top: max(10px, env(safe-area-inset-top, 10px));
   z-index: 60;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: var(--nav-blur);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  transition: box-shadow 0.25s ease;
+  max-width: calc(100% - 24px);
+  width: 560px;
+  margin: 10px auto 18px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 60%, rgba(16, 185, 129, 0.08) 100%);
+  -webkit-backdrop-filter: saturate(220%) blur(36px);
+  backdrop-filter: saturate(220%) blur(36px);
+  border-radius: 28px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .ios-nav {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(20, 24, 38, 0.75) 50%, rgba(16, 185, 129, 0.12) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.ios-nav::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  pointer-events: none;
 }
 
 .ios-nav.is-scrolled {
-  box-shadow: 0 0.5px 0 var(--separator);
+  transform: translateY(-2px) scale(0.99);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1.5px 0 rgba(255, 255, 255, 0.3);
 }
 
 .ios-nav-inner {
-  max-width: 560px;
+  width: 100%;
   margin: 0 auto;
-  padding: 0 16px;
+  position: relative;
+  z-index: 2;
 }
 
 .ios-nav-row {
@@ -128,7 +183,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 44px;
+  height: 40px;
 }
 
 .ios-nav-brand {
@@ -136,11 +191,14 @@
   align-items: center;
   gap: 8px;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   opacity: 0;
   transform: translateY(6px);
   transition: opacity 0.22s ease, transform 0.22s ease;
   pointer-events: none;
+  background: linear-gradient(135deg, var(--label) 60%, var(--label-2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .ios-nav.is-scrolled .ios-nav-brand {
@@ -157,51 +215,56 @@
 .ios-nav-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin-left: auto;
 }
 
 .ios-nav-btn {
   -webkit-appearance: none;
   appearance: none;
-  background: none;
-  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
   color: var(--tint);
-  min-width: 44px;
-  height: 44px;
+  min-width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border-radius: 12px;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
 
 .ios-nav-btn:active {
-  opacity: 0.45;
+  opacity: 0.7;
   transform: scale(0.92);
+  background: var(--sys-fill-strong);
 }
 
 .ios-large-title {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.028em;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
   line-height: 1.1;
-  margin: 0;
+  margin: 6px 0 0;
   display: flex;
   align-items: center;
   gap: 10px;
   transform-origin: left center;
-  transition: opacity 0.2s ease, max-height 0.25s ease, margin 0.25s ease,
-    transform 0.25s ease;
-  max-height: 60px;
+  transition: opacity 0.2s ease, max-height 0.25s ease, margin 0.25s ease, transform 0.25s ease;
+  max-height: 52px;
   overflow: hidden;
+  background: linear-gradient(135deg, var(--label) 60%, var(--label-2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .ios-large-title img {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 10px;
 }
 
 .ios-nav.is-scrolled .ios-large-title {
@@ -224,21 +287,25 @@
   max-height: 0;
 }
 
-/* Month stepper lives in the nav so it's reachable from every tab. */
+/* Liquid Glass Month Stepper */
 .month-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 0 12px;
+  gap: 10px;
+  padding: 10px 0 2px;
 }
 
 .month-stepper {
   display: flex;
   align-items: center;
-  background: var(--sys-fill);
-  border-radius: 12px;
-  padding: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-radius: 999px;
+  padding: 3px 6px;
   flex: 1 1 auto;
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 16px rgba(0, 0, 0, 0.1);
 }
 
 .month-stepper button {
@@ -247,47 +314,49 @@
   background: none;
   border: none;
   color: var(--tint);
-  width: 40px;
+  width: 38px;
   height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: 999px;
   transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .month-stepper button:active {
-  background: var(--sys-fill-strong);
-  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(0.90);
 }
 
 .month-label {
   flex: 1 1 auto;
   text-align: center;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .today-btn {
   -webkit-appearance: none;
   appearance: none;
-  border: none;
-  background: var(--tint-soft);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: linear-gradient(135deg, var(--tint-soft), rgba(16, 185, 129, 0.25));
   color: var(--tint);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   height: 40px;
-  padding: 0 14px;
-  border-radius: 12px;
+  padding: 0 16px;
+  border-radius: 999px;
   cursor: pointer;
+  box-shadow: 0 4px 14px var(--tint-soft), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   transition: transform 0.12s ease, opacity 0.15s ease;
 }
 
 .today-btn:active {
   transform: scale(0.94);
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 /* ---------- Sections & grouped lists -------------------------------- */
@@ -328,16 +397,31 @@
   padding: 0 16px;
 }
 
+.ios-section-foot {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--label-2);
+  padding: 0 16px;
+}
+
 .ios-card {
   background: var(--sys-bg-elevated);
-  border-radius: 14px;
-  padding: 16px;
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-radius: 20px;
+  padding: 18px;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .ios-list {
   background: var(--sys-bg-elevated);
-  border-radius: 14px;
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-radius: 20px;
   overflow: hidden;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .ios-row {
@@ -345,15 +429,16 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 11px 16px;
-  background: var(--sys-bg-elevated);
+  min-height: 52px;
+  padding: 12px 16px;
+  background: transparent;
   color: inherit;
   font-size: 17px;
   width: 100%;
   border: none;
   text-align: left;
   font-family: inherit;
+  transition: background 0.15s ease;
 }
 
 .ios-row + .ios-row::before {
@@ -381,16 +466,17 @@ button.ios-row:active {
 }
 
 .ios-row-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  flex: 0 0 30px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: 0 0 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 17px;
   color: #FFFFFF;
   background: var(--sys-fill-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .ios-row-body {
@@ -431,7 +517,7 @@ button.ios-row:active {
 }
 
 .ios-empty {
-  padding: 34px 20px;
+  padding: 36px 20px;
   text-align: center;
   color: var(--label-2);
   font-size: 15px;
@@ -439,64 +525,90 @@ button.ios-row:active {
 }
 
 .ios-empty-glyph {
-  font-size: 30px;
+  font-size: 32px;
   display: block;
   margin-bottom: 8px;
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
-/* ---------- Balance hero -------------------------------------------- */
+/* ---------- Balance hero (iOS 26 Futuristic) ----------------------- */
 
 .balance-card {
   background: var(--sys-bg-elevated);
-  border-radius: 16px;
-  padding: 20px 18px 18px;
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border-radius: 24px;
+  padding: 22px 20px 20px;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.balance-card::before {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--tint-glow), transparent 70%);
+  pointer-events: none;
 }
 
 .balance-label {
   font-size: 13px;
   color: var(--label-2);
-  font-weight: 500;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .balance-value {
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-  margin-top: 2px;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-top: 4px;
   font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, var(--label) 60%, var(--label-2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .balance-delta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 13px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: var(--tint-soft);
   color: var(--tint);
+  border: 1px solid var(--tint-soft);
 }
 
 .balance-delta.is-neg {
   background: var(--red-soft);
   color: var(--red);
+  border-color: var(--red-soft);
 }
 
 .stat-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-top: 18px;
 }
 
 .stat-tile {
   background: var(--sys-bg-inset);
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 16px;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
 }
 
 [data-theme="dark"] .stat-tile {
@@ -1002,7 +1114,7 @@ input[type="date"] {
 .swipe {
   position: relative;
   overflow: hidden;
-  background: var(--red-solid);
+  background: transparent;
 }
 
 .swipe-actions {
@@ -1011,6 +1123,17 @@ input[type="date"] {
   right: 0;
   bottom: 0;
   display: flex;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.swipe.is-open .swipe-actions {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .swipe-action {
@@ -1025,13 +1148,13 @@ input[type="date"] {
   gap: 3px;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: #FFFFFF;
   cursor: pointer;
 }
 
 .swipe-action.edit {
-  background: #8E8E93;
+  background: #6366F1;
 }
 
 .swipe-action.delete {
@@ -1040,6 +1163,7 @@ input[type="date"] {
 
 .swipe-content {
   position: relative;
+  z-index: 2;
   background: var(--sys-bg-elevated);
   will-change: transform;
   touch-action: pan-y;
@@ -1128,6 +1252,8 @@ input[type="date"] {
 
 /* ---------- Tab bar ---------------------------------------------------- */
 
+/* ---------- Tab bar & FAB (iOS 26 Futuristic) --------------------------- */
+
 .ios-tabbar {
   position: fixed;
   left: 0;
@@ -1135,9 +1261,10 @@ input[type="date"] {
   bottom: 0;
   z-index: 70;
   background: var(--tab-blur);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 -0.5px 0 var(--separator);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  backdrop-filter: saturate(200%) blur(28px);
+  box-shadow: 0 -1px 0 var(--glass-border), 0 -8px 32px rgba(0, 0, 0, 0.15);
+  border-top: 1px solid var(--glass-border);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -1158,49 +1285,56 @@ input[type="date"] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 7px 0 6px;
-  min-height: 49px;
+  gap: 3px;
+  padding: 8px 0 6px;
+  min-height: 52px;
   color: var(--label-2);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color 0.18s ease, transform 0.12s ease;
 }
 
 .ios-tab:active {
-  opacity: 0.55;
+  transform: scale(0.92);
+  opacity: 0.7;
 }
 
 .ios-tab.is-active {
   color: var(--tint);
+  font-weight: 600;
+}
+
+.ios-tab.is-active svg {
+  filter: drop-shadow(0 2px 8px var(--tint-glow));
 }
 
 .ios-tab-label {
   font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .ios-fab {
   position: fixed;
-  right: max(18px, calc(50% - 280px + 18px));
-  bottom: calc(63px + env(safe-area-inset-bottom, 0px));
+  right: max(20px, calc(50% - 280px + 20px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   z-index: 65;
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  border: none;
-  background: var(--tint-solid);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, var(--tint-solid), #059669);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.16s ease;
+  box-shadow: 0 10px 30px var(--tint-glow), 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s ease;
 }
 
 .ios-fab:active {
-  transform: scale(0.9);
+  transform: scale(0.92);
+  box-shadow: 0 4px 14px var(--tint-glow);
 }
 
 /* ---------- Sheets & modals --------------------------------------------- */
@@ -1210,8 +1344,8 @@ input[type="date"] {
   inset: 0;
   z-index: 200;
   background: var(--scrim);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1237,7 +1371,10 @@ input[type="date"] {
   max-width: 560px;
   max-height: 92dvh;
   background: var(--sys-bg-grouped);
-  border-radius: 14px 14px 0 0;
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+  border-radius: 28px 28px 0 0;
+  border-top: 1px solid var(--glass-border);
   box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
@@ -1358,86 +1495,163 @@ input[type="date"] {
   font-weight: 600;
 }
 
-/* Popover variant for pointer devices. */
-.select-wrap {
+/* ---------- Liquid Glass Custom Dropdown Select ----------------------- */
+
+.glass-select-wrap {
   position: relative;
   width: 100%;
 }
 
-.select-trigger {
+.glass-select-trigger {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 8px;
   background: var(--sys-fill);
   color: var(--label);
-  border: none;
-  border-radius: 10px;
-  padding: 11px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 10px 14px;
   min-height: 44px;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.select-trigger:active {
-  transform: scale(0.98);
-  background: var(--sys-fill-strong);
-}
-
-.select-wrap.bare .select-trigger {
+.glass-select-wrap.bare .glass-select-trigger {
   background: none;
-  padding: 8px 0;
-  color: var(--label-2);
+  border: none;
+  box-shadow: none;
+  padding: 4px 0;
+  min-height: auto;
+  color: var(--tint);
+  font-weight: 600;
   justify-content: flex-end;
 }
 
-.select-value {
+.glass-select-trigger:active,
+.glass-select-wrap.is-open .glass-select-trigger {
+  background: var(--sys-fill-strong);
+  border-color: var(--tint-soft);
+  box-shadow: 0 0 0 3px var(--tint-glow);
+}
+
+.glass-select-icon {
+  display: flex;
+  align-items: center;
+  color: var(--tint);
+}
+
+.glass-select-value {
+  flex: 1 1 auto;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.select-caret {
-  flex: 0 0 auto;
-  color: var(--label-3);
-  display: inline-flex;
+.glass-select-wrap.bare .glass-select-value {
+  text-align: right;
+  flex: 0 1 auto;
 }
 
-.select-popover {
+.glass-select-caret {
+  display: flex;
+  align-items: center;
+  color: var(--label-2);
+  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.glass-select-caret.is-active {
+  transform: rotate(180deg);
+  color: var(--tint);
+}
+
+/* Portal Floating Glass Select Menu */
+.glass-select-portal-menu {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 100%;
-  max-width: 280px;
-  max-height: 280px;
-  overflow-y: auto;
+  z-index: 9999;
+  max-height: 260px;
   background: var(--sys-bg-elevated);
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22), 0 0 0 0.5px var(--separator);
-  z-index: 120;
+  -webkit-backdrop-filter: blur(32px) saturate(220%);
+  backdrop-filter: blur(32px) saturate(220%);
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  animation: glassPortalIn 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-theme="dark"] .glass-select-portal-menu {
+  background: rgba(22, 24, 38, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.25);
+}
+
+.glass-select-menu-inner {
   padding: 6px;
-  animation: popIn 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 250px;
+  overflow-y: auto;
 }
 
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+@keyframes glassPortalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
-.select-popover .picker-option {
-  border-radius: 8px;
-  min-height: 40px;
-  padding: 9px 10px;
-  font-size: 15px;
+.glass-select-item {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--label);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
 }
 
-.select-popover .picker-option::before {
-  display: none;
+.glass-select-item:hover,
+.glass-select-item:focus-visible {
+  background: var(--sys-fill-strong);
+  color: var(--label);
+}
+
+.glass-select-item:active {
+  transform: scale(0.98);
+}
+
+.glass-select-item.is-selected {
+  background: var(--tint-soft);
+  color: var(--tint);
+  font-weight: 700;
+}
+
+.glass-select-check {
+  display: flex;
+  align-items: center;
+  color: var(--tint);
 }
 
 /* Alert dialog (destructive confirmations). */
@@ -1765,7 +1979,7 @@ input[type="date"] {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* ---------- Skeletons ---------------------------------------------------- */
+/* ---------- Skeletons & Row deletion ------------------------------------- */
 
 .skeleton {
   background: var(--sys-fill);
@@ -1776,6 +1990,109 @@ input[type="date"] {
 @keyframes shimmer {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
+}
+
+.swipe {
+  transition: max-height 0.22s cubic-bezier(0.4, 0, 1, 1), opacity 0.18s ease;
+  max-height: 120px;
+}
+
+.swipe.is-deleting {
+  max-height: 0 !important;
+  opacity: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  transform: scaleY(0);
+}
+
+/* ---------- Full Loading Screen & Spinners -------------------------------- */
+
+.ios-loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--sys-bg-grouped);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ios-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 320px;
+}
+
+.ios-loading-logo-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 24px;
+}
+
+.ios-loading-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+  position: relative;
+  z-index: 2;
+}
+
+.ios-loading-pulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 26px;
+  background: var(--tint-soft);
+  animation: logoPulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  z-index: 1;
+}
+
+@keyframes logoPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.4; }
+  50% { transform: scale(1.12); opacity: 0.85; }
+}
+
+.ios-loading-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--sys-fill-strong);
+  border-top-color: var(--tint);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  margin-bottom: 16px;
+}
+
+.spinner-sm {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.ios-loading-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+}
+
+.ios-loading-text {
+  font-size: 14px;
+  color: var(--label-2);
+  margin: 0;
 }
 
 /* ---------- Motion preferences ------------------------------------------- */

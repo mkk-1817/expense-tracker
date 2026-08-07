@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
@@ -30,7 +31,17 @@ export default function AccountList({
   handleAddAccount,
   handleDeleteAccount,
 }) {
+  const [isAddingAcc, setIsAddingAcc] = useState(false);
   const list = accounts || [];
+
+  const handleAdd = async () => {
+    setIsAddingAcc(true);
+    try {
+      await handleAddAccount();
+    } finally {
+      setIsAddingAcc(false);
+    }
+  };
 
   return (
     <section className="ios-section">
@@ -158,11 +169,17 @@ export default function AccountList({
           </div>
           <button
             className="ios-btn block"
-            onClick={handleAddAccount}
-            disabled={!newAccName.trim()}
+            onClick={handleAdd}
+            disabled={!newAccName.trim() || isAddingAcc}
             style={{ marginTop: 4 }}
           >
-            Add Account
+            {isAddingAcc ? (
+              <>
+                <span className="spinner-sm" /> Adding Account…
+              </>
+            ) : (
+              "Add Account"
+            )}
           </button>
         </>
       )}

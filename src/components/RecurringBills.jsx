@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import RemoveCircleRoundedIcon from "@mui/icons-material/RemoveCircleRounded";
 import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
 import CustomSelect from "./CustomSelect";
@@ -20,8 +21,28 @@ export default function RecurringBills({
   handleDeleteSubscription,
   onLogBill,
 }) {
+  const [loggingSubId, setLoggingSubId] = useState(null);
+  const [isAddingSub, setIsAddingSub] = useState(false);
   const list = subscriptions || [];
   const monthlyTotal = list.reduce((sum, s) => sum + (s.amount || 0), 0);
+
+  const handleLog = async (sub) => {
+    setLoggingSubId(sub.id);
+    try {
+      await onLogBill(sub);
+    } finally {
+      setLoggingSubId(null);
+    }
+  };
+
+  const handleAdd = async () => {
+    setIsAddingSub(true);
+    try {
+      await handleAddSubscription();
+    } finally {
+      setIsAddingSub(false);
+    }
+  };
 
   return (
     <section className="ios-section">
@@ -58,8 +79,13 @@ export default function RecurringBills({
             <div className="ios-row-trail">
               <span className="ios-row-value">{money(sub.amount)}</span>
               {!editingSubs && (
-                <button className="ios-btn tinted small" onClick={() => onLogBill(sub)}>
-                  Log
+                <button
+                  className="ios-btn tinted small"
+                  onClick={() => handleLog(sub)}
+                  disabled={loggingSubId === sub.id}
+                  style={{ minWidth: 64 }}
+                >
+                  {loggingSubId === sub.id ? <span className="spinner-sm" /> : "Log"}
                 </button>
               )}
             </div>
@@ -141,11 +167,17 @@ export default function RecurringBills({
           </div>
           <button
             className="ios-btn block"
-            onClick={handleAddSubscription}
-            disabled={!newSubName.trim()}
+            onClick={handleAdd}
+            disabled={!newSubName.trim() || isAddingSub}
             style={{ marginTop: 4 }}
           >
-            Add Bill
+            {isAddingSub ? (
+              <>
+                <span className="spinner-sm" /> Adding Bill…
+              </>
+            ) : (
+              "Add Bill"
+            )}
           </button>
         </>
       )}

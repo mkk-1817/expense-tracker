@@ -6,6 +6,7 @@ export default function TransactionModal({
   onClose,
   isEditing,
   onSubmit,
+  isSubmitting,
   ...formProps
 }) {
   const amountValue = parseFloat(String(formProps.amt).replace(/[^0-9.]/g, "")) || 0;
@@ -19,13 +20,25 @@ export default function TransactionModal({
         <button
           className="link-btn confirm"
           onClick={onSubmit}
-          disabled={amountValue <= 0 || formProps.loading}
+          disabled={amountValue <= 0 || formProps.loading || isSubmitting}
           style={{
-            opacity: amountValue <= 0 || formProps.loading ? 0.35 : 1,
+            opacity: amountValue <= 0 || formProps.loading || isSubmitting ? 0.4 : 1,
             fontWeight: 600,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
           }}
         >
-          {isEditing ? "Save" : "Add"}
+          {isSubmitting ? (
+            <>
+              <span className="spinner-sm" />
+              {isEditing ? "Saving…" : "Adding…"}
+            </>
+          ) : isEditing ? (
+            "Save"
+          ) : (
+            "Add"
+          )}
         </button>
       }
     >
