@@ -19,6 +19,7 @@ export default function Navbar({
   setMonth,
   theme,
   toggleTheme,
+  onRefresh,
   showMonthStrip = true,
 }) {
   const [scrolled, setScrolled] = useState(false);
@@ -43,7 +44,7 @@ export default function Navbar({
   };
 
   const handleRefresh = () => {
-    window.location.reload();
+    if (onRefresh) onRefresh();
   };
 
   const now = new Date();

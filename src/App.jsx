@@ -914,6 +914,7 @@ export default function ExpenseLedger() {
         setMonth={setMonth}
         theme={theme}
         toggleTheme={toggleTheme}
+        onRefresh={silentRefresh}
         showMonthStrip={tab !== "settings"}
       />
 
