@@ -186,7 +186,7 @@ export default function TransactionList({
               </button>
             )}
 
-            <p className="ios-section-foot">Swipe a row left to edit or delete it.</p>
+            <p className="ios-section-foot">Swipe a row left or use its action buttons to edit or delete it.</p>
           </>
         )}
       </section>

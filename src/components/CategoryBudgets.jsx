@@ -1,40 +1,25 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import RemoveCircleRoundedIcon from "@mui/icons-material/RemoveCircleRounded";
 import Gauge from "./Gauge";
-
-const CATEGORY_ICONS = {
-  Rent: "🏠",
-  Groceries: "🛒",
-  "Eating out": "🍔",
-  Transport: "🚗",
-  Utilities: "⚡",
-  Fun: "🎮",
-  Salary: "💼",
-  Income: "💰",
-  Investment: "📈",
-  Shopping: "🛍️",
-  Health: "🏥",
-  "Cash Withdrawal / Transfer": "🏧",
-};
-
-const getCategoryIcon = (name) => CATEGORY_ICONS[name] || "🏷️";
+import { getCategoryIcon, parseAmount } from "../constants/ledger";
 
 function CategoryEditRow({ category, onRename, onSetBudget, onRemove }) {
-  const [name, setName] = React.useState(category.name);
-  const [budget, setBudget] = React.useState(String(category.budget));
+  const [name, setName] = useState(category.name);
+  const [budget, setBudget] = useState(String(category.budget));
 
   const handleNameBlur = () => {
     if (name.trim() && name.trim() !== category.name) onRename(category.id, name.trim());
   };
 
   const handleBudgetBlur = () => {
-    const val = parseFloat(String(budget).replace(/[^0-9.]/g, "")) || 0;
+    const val = parseAmount(budget);
     if (val !== category.budget) onSetBudget(category.id, val);
   };
 
   return (
     <div className="ios-row">
       <button
+        type="button"
         className="icon-btn destructive"
         style={{ width: 28, height: 28, flex: "0 0 28px" }}
         onClick={() => onRemove(category.id)}
@@ -93,7 +78,7 @@ export default function CategoryBudgets({
     <section className="ios-section">
       <div className="ios-section-head">
         <span className="ios-section-title">Monthly budgets</span>
-        <button className="link-btn" onClick={() => setEditing(!editing)}>
+        <button type="button" className="link-btn" onClick={() => setEditing(!editing)}>
           {editing ? "Done" : "Edit"}
         </button>
       </div>
@@ -114,7 +99,7 @@ export default function CategoryBudgets({
           if (editing) {
             return (
               <CategoryEditRow
-                key={c.id}
+                key={`${c.id}-${c.name}-${c.budget}`}
                 category={c}
                 onRename={renameCat}
                 onSetBudget={handleSetBudget}
@@ -191,6 +176,7 @@ export default function CategoryBudgets({
             </div>
           </div>
           <button
+            type="button"
             className="ios-btn block"
             onClick={handleAdd}
             disabled={!String(newCat || "").trim() || isAddingCat}

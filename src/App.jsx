@@ -4,8 +4,18 @@ import "./App.css";
 import Navbar from "./components/Navbar";
 import TabBar from "./components/TabBar";
 import { TABS } from "./constants/tabs";
+import {
+  MONTHS,
+  PAYMENT_MODES,
+  QUICK_PRESETS,
+  getCategoryIcon,
+  keyOf,
+  todayISO,
+  parseAmount,
+} from "./constants/ledger";
 import HeroHeader from "./components/HeroHeader";
 import AccountList from "./components/AccountList";
+import SavingsGoals from "./components/SavingsGoals";
 import CategoryBudgets from "./components/CategoryBudgets";
 import CashflowBarChart from "./components/CashflowBarChart";
 import DonutChart from "./components/DonutChart";
@@ -14,6 +24,8 @@ import TransactionModal from "./components/TransactionModal";
 import TransactionList from "./components/TransactionList";
 import ExportImportFooter from "./components/ExportImportFooter";
 import LoadingScreen from "./components/LoadingScreen";
+import ErrorBoundary from "./components/ErrorBoundary";
+import SegmentedControl from "./components/SegmentedControl";
 import { OverviewSkeleton, BudgetsSkeleton, AccountsSkeleton } from "./components/TabSkeletons";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
@@ -45,77 +57,51 @@ import {
   deleteAccount,
   getAllSubscriptions,
   insertSubscription,
+  updateSubscription,
   deleteSubscription,
+  getAllSavingsGoals,
+  insertSavingsGoal,
+  updateSavingsGoal,
+  deleteSavingsGoal,
 } from "./db";
-
-/* ------------------------------------------------------------------ */
-/*  Constants                                                          */
-/* ------------------------------------------------------------------ */
-
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-const PAYMENT_MODES = [
-  "UPI", "Credit Card", "Debit Card", "Cash", "Net Banking", "Bank Transfer", "Other",
-];
-
-const CATEGORY_ICONS = {
-  Rent: "🏠",
-  Groceries: "🛒",
-  "Eating out": "🍔",
-  Transport: "🚗",
-  Utilities: "⚡",
-  Fun: "🎮",
-  Salary: "💼",
-  Income: "💰",
-  Investment: "📈",
-  Shopping: "🛍️",
-  Health: "🏥",
-  "Cash Withdrawal / Transfer": "🏧",
-};
-
-const QUICK_PRESETS = [
-  { label: "☕ Coffee", amount: 100, note: "Coffee", type: "outflow", mode: "UPI" },
-  { label: "⛽ Fuel", amount: 500, note: "Fuel / Petrol", type: "outflow", mode: "UPI" },
-  { label: "🍔 Lunch", amount: 250, note: "Lunch / Food", type: "outflow", mode: "UPI" },
-  { label: "🛒 Groceries", amount: 1000, note: "Groceries", type: "outflow", mode: "UPI" },
-  { label: "🏧 ATM Cash", amount: 2000, note: "ATM Cash Withdrawal", type: "transfer", mode: "Cash" },
-];
 
 const PAGE_STEP = 15;
 
-const getCategoryIcon = (name) => CATEGORY_ICONS[name] || "🏷️";
-
-const pad = (n) => String(n).padStart(2, "0");
-const keyOf = (y, m) => `${y}-${pad(m + 1)}`;
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
 /* ------------------------------------------------------------------ */
-/*  Sign-in screen                                                     */
+/*  Sign-in / Register screen                                          */
 /* ------------------------------------------------------------------ */
 
 function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
+  const [authMode, setAuthMode] = useState(defaultPhone ? "login" : "register");
   const [phone, setPhone] = useState(defaultPhone || "");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const isReturning = Boolean(defaultPhone);
+
+  const isRegister = authMode === "register";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (phone.trim().length < 8) {
-      setError("Enter a valid mobile number.");
+    setError("");
+    const cleanPhone = phone.trim();
+    if (cleanPhone.length < 8) {
+      setError("Enter a valid mobile number (at least 8 digits).");
       return;
     }
+    if (password.length < 4) {
+      setError("Password must be at least 4 characters.");
+      return;
+    }
+    if (isRegister && password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
     setBusy(true);
     try {
-      await loginWithMobile(phone.trim(), password);
-      onLoginSuccess(phone.trim());
+      await loginWithMobile(cleanPhone, password, authMode);
+      onLoginSuccess(cleanPhone);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -127,12 +113,27 @@ function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
     <div className="auth-screen">
       <div className="auth-inner">
         <img src="/logo.png" alt="" className="auth-logo" />
-        <h1 className="auth-title">{isReturning ? "Welcome back" : "Welcome to Ledgerly"}</h1>
+        <h1 className="auth-title">{isRegister ? "Create your ledger" : "Welcome back"}</h1>
         <p className="auth-sub">
-          {isReturning
-            ? "Enter your password to unlock your ledger."
-            : "Sign in with your mobile number, or register a new ledger."}
+          {isRegister
+            ? "Pick a mobile number and password to start a private ledger."
+            : "Enter your mobile number and password to unlock your ledger."}
         </p>
+
+        <div style={{ marginBottom: 14 }}>
+          <SegmentedControl
+            value={authMode}
+            onChange={(val) => {
+              setAuthMode(val);
+              setError("");
+            }}
+            ariaLabel="Authentication mode"
+            options={[
+              { value: "login", label: "Sign In" },
+              { value: "register", label: "Create Account" },
+            ]}
+          />
+        </div>
 
         <form onSubmit={handleSubmit}>
           <div className="auth-fields">
@@ -144,16 +145,28 @@ function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
               placeholder="Mobile number"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              autoFocus={!isReturning}
+              autoFocus={!defaultPhone}
+              aria-label="Mobile number"
             />
             <input
               type="password"
-              autoComplete="current-password"
-              placeholder="Password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              placeholder="Password (min 4 characters)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoFocus={isReturning}
+              autoFocus={Boolean(defaultPhone)}
+              aria-label="Password"
             />
+            {isRegister && (
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                aria-label="Confirm password"
+              />
+            )}
           </div>
 
           {error && (
@@ -164,7 +177,7 @@ function MobileAuthModal({ onLoginSuccess, defaultPhone }) {
           )}
 
           <button type="submit" className="ios-btn block" disabled={busy}>
-            {busy ? "Signing in…" : isReturning ? "Continue" : "Sign In / Register"}
+            {busy ? "Please wait…" : isRegister ? "Create Account" : "Sign In"}
           </button>
         </form>
 
@@ -223,17 +236,18 @@ export default function ExpenseLedger() {
   const [categories, setCategories] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
+  const [savingsGoals, setSavingsGoals] = useState([]);
   const [monthExpenses, setMonthExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const mKey = keyOf(year, month);
 
-  // Initial DB Boot check
   useEffect(() => {
     let mounted = true;
     async function boot() {
       try {
         await initDB();
+        if (mounted) setUserPhoneState(getUserPhone());
       } catch (err) {
         console.error("DB init warning:", err);
       } finally {
@@ -246,24 +260,28 @@ export default function ExpenseLedger() {
     };
   }, []);
 
-  // Silent refresh data in background without setting full loading state
   const silentRefresh = useCallback(async () => {
     if (!userPhone) return;
     try {
-      const [curr, cats, accs, subs, exps] = await Promise.all([
+      const [curr, cats, accs, subs, goals, exps] = await Promise.all([
         getSetting("currency"),
         getAllCategories(),
         getAllAccounts(),
         getAllSubscriptions(),
+        getAllSavingsGoals(),
         getExpensesByMonth(mKey),
       ]);
       setCurrency(curr || "₹");
       setCategories(cats || []);
       setAccounts(accs || []);
       setSubscriptions(subs || []);
+      setSavingsGoals(goals || []);
       setMonthExpenses(exps || []);
     } catch (err) {
       console.error("Silent refresh error:", err);
+      if (!getUserPhone()) {
+        setUserPhoneState("");
+      }
     }
   }, [mKey, userPhone]);
 
@@ -273,64 +291,112 @@ export default function ExpenseLedger() {
   const [newSubAmount, setNewSubAmount] = useState("");
   const [newSubMode, setNewSubMode] = useState("UPI");
   const [newSubDueDay, setNewSubDueDay] = useState("1");
+  const [newSubCatId, setNewSubCatId] = useState("");
 
-  const handleAddSubscription = useCallback(async () => {
+  const handleAddSubscription = async () => {
     if (!newSubName.trim()) return;
-    const amtVal = parseFloat(String(newSubAmount).replace(/[^0-9.]/g, "")) || 0;
+    const amtVal = parseAmount(newSubAmount);
     if (amtVal <= 0) return;
     const created = await insertSubscription({
       name: newSubName.trim(),
       amount: amtVal,
+      catId: newSubCatId || null,
       mode: newSubMode,
-      dueDay: parseInt(newSubDueDay, 10) || 1,
+      dueDay: Math.min(31, Math.max(1, parseInt(newSubDueDay, 10) || 1)),
     });
     setNewSubName("");
     setNewSubAmount("");
+    setNewSubCatId("");
     setToast("Bill added");
     if (created && created.id) {
       setSubscriptions((prev) => [...prev, created]);
     }
     silentRefresh();
-  }, [newSubName, newSubAmount, newSubMode, newSubDueDay, silentRefresh]);
+  };
 
-  const handleDeleteSubscription = useCallback(
-    async (id) => {
-      const prevSubs = [...subscriptions];
-      setSubscriptions((prev) => prev.filter((s) => s.id !== id));
-      setToast("Bill deleted");
+  const handleUpdateSubscription = async (id, fields) => {
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? { ...s, ...fields } : s)));
+    try {
+      await updateSubscription(id, fields);
+      setToast("Bill updated");
+      silentRefresh();
+    } catch (err) {
+      console.error("Failed to update bill:", err);
+      setToast("Failed to update bill");
+      silentRefresh();
+    }
+  };
 
-      try {
-        await deleteSubscription(id);
-        silentRefresh();
-      } catch (err) {
-        console.error("Failed to delete bill:", err);
-        setSubscriptions(prevSubs);
-        setToast("Failed to delete bill");
-      }
-    },
-    [subscriptions, silentRefresh]
-  );
+  const handleDeleteSubscription = async (id) => {
+    const prevSubs = [...subscriptions];
+    setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+    setToast("Bill deleted");
 
-  const handleLogBill = useCallback(
-    async (sub) => {
-      setToast(`Logging ${sub.name}…`);
-      try {
-        await insertExpense({
-          amount: sub.amount,
-          note: `${sub.name} Bill`,
-          type: "outflow",
-          mode: sub.mode,
-          catId: sub.catId,
-          date: todayISO(),
-        });
-        setToast(`Logged ${sub.name}`);
-        silentRefresh();
-      } catch (err) {
-        setToast("Failed to log bill");
-      }
-    },
-    [silentRefresh]
-  );
+    try {
+      await deleteSubscription(id);
+      silentRefresh();
+    } catch (err) {
+      console.error("Failed to delete bill:", err);
+      setSubscriptions(prevSubs);
+      setToast("Failed to delete bill");
+    }
+  };
+
+  const handleLogBill = async (sub, fromAccountId = "") => {
+    setToast(`Logging ${sub.name}…`);
+    try {
+      await insertExpense({
+        amount: sub.amount,
+        note: `${sub.name} Bill`,
+        type: "outflow",
+        mode: sub.mode,
+        catId: sub.catId || "",
+        fromAccount: fromAccountId || accounts[0]?.id || "",
+        date: todayISO(),
+      });
+      setToast(`Logged ${sub.name}`);
+      silentRefresh();
+    } catch {
+      setToast("Failed to log bill");
+    }
+  };
+
+  /* Savings Goals */
+  const [editingGoals, setEditingGoals] = useState(false);
+
+  const handleAddGoal = async (payload) => {
+    const created = await insertSavingsGoal(payload);
+    setToast("Goal added");
+    if (created && created.id) {
+      setSavingsGoals((prev) => [...prev, created]);
+    }
+    silentRefresh();
+  };
+
+  const handleUpdateGoal = async (id, fields) => {
+    setSavingsGoals((prev) => prev.map((g) => (g.id === id ? { ...g, ...fields } : g)));
+    try {
+      await updateSavingsGoal(id, fields);
+      setToast("Goal updated");
+      silentRefresh();
+    } catch {
+      setToast("Failed to update goal");
+      silentRefresh();
+    }
+  };
+
+  const handleDeleteGoal = async (id) => {
+    const prevGoals = [...savingsGoals];
+    setSavingsGoals((prev) => prev.filter((g) => g.id !== id));
+    setToast("Goal deleted");
+    try {
+      await deleteSavingsGoal(id);
+      silentRefresh();
+    } catch {
+      setSavingsGoals(prevGoals);
+      setToast("Failed to delete goal");
+    }
+  };
 
   /* Accounts */
   const [editingAccounts, setEditingAccounts] = useState(false);
@@ -340,25 +406,22 @@ export default function ExpenseLedger() {
   const [newAccType, setNewAccType] = useState("Bank");
   const [newAccBalance, setNewAccBalance] = useState("");
 
-  const handleUpdateAccountBalance = useCallback(
-    async (id, balanceVal) => {
-      const num = parseFloat(String(balanceVal).replace(/[^0-9.]/g, "")) || 0;
-      setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, balance: num } : a)));
-      setEditingAccId(null);
-      try {
-        await updateAccount(id, { balance: num });
-        silentRefresh();
-      } catch (err) {
-        setToast("Failed to update balance");
-        silentRefresh();
-      }
-    },
-    [silentRefresh]
-  );
+  const handleUpdateAccountBalance = async (id, balanceVal) => {
+    const num = parseAmount(balanceVal, { allowNegative: true });
+    setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, balance: num } : a)));
+    setEditingAccId(null);
+    try {
+      await updateAccount(id, { balance: num });
+      silentRefresh();
+    } catch {
+      setToast("Failed to update balance");
+      silentRefresh();
+    }
+  };
 
-  const handleAddAccount = useCallback(async () => {
+  const handleAddAccount = async () => {
     if (!newAccName.trim()) return;
-    const num = parseFloat(String(newAccBalance).replace(/[^0-9.]/g, "")) || 0;
+    const num = parseAmount(newAccBalance, { allowNegative: true });
     const created = await insertAccount({ name: newAccName.trim(), type: newAccType, balance: num });
     setNewAccName("");
     setNewAccBalance("");
@@ -367,25 +430,22 @@ export default function ExpenseLedger() {
       setAccounts((prev) => [...prev, created]);
     }
     silentRefresh();
-  }, [newAccName, newAccType, newAccBalance, silentRefresh]);
+  };
 
-  const handleDeleteAccount = useCallback(
-    async (id) => {
-      const prevAccs = [...accounts];
-      setAccounts((prev) => prev.filter((a) => a.id !== id));
-      setToast("Account deleted");
+  const handleDeleteAccount = async (id) => {
+    const prevAccs = [...accounts];
+    setAccounts((prev) => prev.filter((a) => a.id !== id));
+    setToast("Account deleted");
 
-      try {
-        await deleteAccount(id);
-        silentRefresh();
-      } catch (err) {
-        console.error("Failed to delete account:", err);
-        setAccounts(prevAccs);
-        setToast("Failed to delete account");
-      }
-    },
-    [accounts, silentRefresh]
-  );
+    try {
+      await deleteAccount(id);
+      silentRefresh();
+    } catch (err) {
+      console.error("Failed to delete account:", err);
+      setAccounts(prevAccs);
+      setToast("Failed to delete account");
+    }
+  };
 
   /* Search, filter & sort */
   const [searchQuery, setSearchQuery] = useState("");
@@ -405,11 +465,12 @@ export default function ExpenseLedger() {
     async function load() {
       setLoading(true);
       try {
-        const [curr, cats, accs, subs, exps] = await Promise.all([
+        const [curr, cats, accs, subs, goals, exps] = await Promise.all([
           getSetting("currency"),
           getAllCategories(),
           getAllAccounts(),
           getAllSubscriptions(),
+          getAllSavingsGoals(),
           getExpensesByMonth(mKey),
         ]);
         if (!cancelled) {
@@ -417,6 +478,7 @@ export default function ExpenseLedger() {
           setCategories(cats || []);
           setAccounts(accs || []);
           setSubscriptions(subs || []);
+          setSavingsGoals(goals || []);
           setMonthExpenses(exps || []);
         }
       } catch (err) {
@@ -487,7 +549,8 @@ export default function ExpenseLedger() {
         (e) =>
           (e.note || "").toLowerCase().includes(q) ||
           (categoryMap.get(e.catId) || "").toLowerCase().includes(q) ||
-          (e.mode || "").toLowerCase().includes(q)
+          (e.mode || "").toLowerCase().includes(q) ||
+          (e.tags || "").toLowerCase().includes(q)
       );
     }
     if (filterType !== "all") result = result.filter((e) => (e.type || "outflow") === filterType);
@@ -530,6 +593,7 @@ export default function ExpenseLedger() {
   const [catId, setCatId] = useState("");
   const [fromAcc, setFromAcc] = useState("");
   const [toAcc, setToAcc] = useState("");
+  const [tags, setTags] = useState("");
   const [customDate, setCustomDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -540,51 +604,66 @@ export default function ExpenseLedger() {
   const effectiveFromAcc = fromAcc || accounts[0]?.id || "";
   const effectiveToAcc = toAcc || accounts[1]?.id || accounts[0]?.id || "";
 
-  const openAddSheet = useCallback(() => {
+  const openAddSheet = () => {
     setEditingExpense(null);
     setAmt("");
     setNote("");
     setType("outflow");
     setMode("UPI");
     setCatId("");
+    setFromAcc("");
+    setToAcc("");
+    setTags("");
     setCustomDate("");
     setSheetOpen(true);
-  }, []);
+  };
 
-  const openEditSheet = useCallback(
-    (id) => {
-      const expense = monthExpenses.find((e) => e.id === id);
-      if (!expense) return;
-      setEditingExpense(expense);
-      setAmt(String(expense.amount));
-      setNote(expense.note || "");
-      setType(expense.type || "outflow");
-      setMode(expense.mode || "UPI");
-      setCatId(expense.catId === "none" ? "" : expense.catId || "");
-      setCustomDate(expense.date);
-      setSheetOpen(true);
-    },
-    [monthExpenses]
-  );
+  const openEditSheet = (id) => {
+    const expense = monthExpenses.find((e) => e.id === id);
+    if (!expense) return;
+    setEditingExpense(expense);
+    setAmt(String(expense.amount));
+    setNote(expense.note || "");
+    setType(expense.type || "outflow");
+    setMode(expense.mode || "UPI");
+    setCatId(expense.catId === "none" ? "" : expense.catId || "");
+    setFromAcc(expense.fromAccount || "");
+    setToAcc(expense.toAccount || "");
+    setTags(expense.tags || "");
+    setCustomDate(expense.date);
+    setSheetOpen(true);
+  };
 
   const selectedFromAccount = useMemo(
     () => accounts.find((a) => a.id === effectiveFromAcc),
     [accounts, effectiveFromAcc]
   );
-  const inputAmountVal = parseFloat(String(amt).replace(/[^0-9.]/g, "")) || 0;
+  const inputAmountVal = parseAmount(amt);
   const isOverBalance =
     (type === "outflow" || type === "transfer") &&
     selectedFromAccount &&
+    selectedFromAccount.type !== "Credit Card" &&
     inputAmountVal > selectedFromAccount.balance;
 
-  const submitTransaction = useCallback(async () => {
-    const value = parseFloat(String(amt).replace(/[^0-9.]/g, ""));
+  const submitTransaction = async () => {
+    const value = parseAmount(amt);
     if (!value || value <= 0 || isSubmitting) return;
 
     setIsSubmitting(true);
     const fallbackNote =
       type === "transfer" ? "Cash Withdrawal / Transfer" : type === "inflow" ? "Income" : "Expense";
     const targetDate = date || defaultDate;
+    const payload = {
+      amount: value,
+      note: note.trim() || fallbackNote,
+      type,
+      mode,
+      catId: type === "transfer" ? "" : catId,
+      fromAccount: type === "inflow" ? "" : effectiveFromAcc,
+      toAccount: type === "outflow" ? "" : effectiveToAcc,
+      tags: tags.trim(),
+      date: targetDate,
+    };
 
     setSheetOpen(false);
 
@@ -592,23 +671,16 @@ export default function ExpenseLedger() {
       setMonthExpenses((prev) =>
         prev.map((e) =>
           e.id === editingExpense.id
-            ? { ...e, amount: value, note: note.trim() || fallbackNote, type, mode, catId, date: targetDate }
+            ? { ...e, ...payload, catId: payload.catId || "none" }
             : e
         )
       );
       setToast("Transaction updated");
 
       try {
-        await updateExpense(editingExpense.id, {
-          amount: value,
-          note: note.trim() || fallbackNote,
-          type,
-          mode,
-          catId,
-          date: targetDate,
-        });
+        await updateExpense(editingExpense.id, payload);
         await silentRefresh();
-      } catch (err) {
+      } catch {
         setToast("Failed to save transaction changes");
         bump();
       } finally {
@@ -616,71 +688,55 @@ export default function ExpenseLedger() {
         setEditingExpense(null);
         setAmt("");
         setNote("");
+        setTags("");
       }
     } else {
       const tempId = "temp_" + Date.now();
       const newTx = {
         id: tempId,
-        amount: value,
-        note: note.trim() || fallbackNote,
-        type,
-        mode,
-        catId: catId || "none",
-        fromAccount: effectiveFromAcc,
-        toAccount: effectiveToAcc,
-        date: targetDate,
+        ...payload,
+        catId: payload.catId || "none",
       };
 
       setMonthExpenses((prev) => [newTx, ...prev]);
       setToast("Transaction added");
 
       try {
-        await insertExpense({
-          amount: value,
-          note: note.trim() || fallbackNote,
-          type,
-          mode,
-          catId,
-          fromAccount: effectiveFromAcc,
-          toAccount: effectiveToAcc,
-          date: targetDate,
-        });
+        await insertExpense(payload);
         await silentRefresh();
-      } catch (err) {
+      } catch {
         setToast("Failed to add transaction");
         setMonthExpenses((prev) => prev.filter((e) => e.id !== tempId));
       } finally {
         setIsSubmitting(false);
         setAmt("");
         setNote("");
+        setTags("");
       }
     }
-  }, [amt, note, type, mode, catId, effectiveFromAcc, effectiveToAcc, date, defaultDate, editingExpense, isSubmitting, silentRefresh, bump]);
+  };
 
-  const applyPreset = useCallback((preset) => {
+  const applyPreset = (preset) => {
     setAmt(String(preset.amount));
     setNote(preset.note);
     setType(preset.type);
     setMode(preset.mode);
-  }, []);
+  };
 
-  const removeExpense = useCallback(
-    async (id) => {
-      const prevExpenses = [...monthExpenses];
-      setMonthExpenses((prev) => prev.filter((e) => e.id !== id));
-      setToast("Transaction deleted");
+  const removeExpense = async (id) => {
+    const prevExpenses = [...monthExpenses];
+    setMonthExpenses((prev) => prev.filter((e) => e.id !== id));
+    setToast("Transaction deleted");
 
-      try {
-        await deleteExpense(id);
-        silentRefresh();
-      } catch (err) {
-        console.error("Failed to delete transaction:", err);
-        setMonthExpenses(prevExpenses);
-        setToast("Failed to delete transaction");
-      }
-    },
-    [monthExpenses, silentRefresh]
-  );
+    try {
+      await deleteExpense(id);
+      silentRefresh();
+    } catch (err) {
+      console.error("Failed to delete transaction:", err);
+      setMonthExpenses(prevExpenses);
+      setToast("Failed to delete transaction");
+    }
+  };
 
   /* Dropdown options */
   const paymentModeOptions = useMemo(
@@ -692,7 +748,7 @@ export default function ExpenseLedger() {
     () =>
       accounts.map((a) => ({
         value: a.id,
-        label: `${a.name} · ${currency}${a.balance.toLocaleString()}`,
+        label: `${a.name} · ${a.balance < 0 ? "−" : ""}${currency}${Math.abs(a.balance).toLocaleString()}`,
       })),
     [accounts, currency]
   );
@@ -725,16 +781,15 @@ export default function ExpenseLedger() {
   );
 
   const currencyOptions = useMemo(
-    () =>
-      [
-        { value: "₹", label: "₹  Rupee" },
-        { value: "$", label: "$  Dollar" },
-        { value: "£", label: "£  Pound" },
-        { value: "€", label: "€  Euro" },
-        { value: "¥", label: "¥  Yen" },
-        { value: "R$", label: "R$  Real" },
-        { value: "kr ", label: "kr  Krona" },
-      ],
+    () => [
+      { value: "₹", label: "₹  Rupee" },
+      { value: "$", label: "$  Dollar" },
+      { value: "£", label: "£  Pound" },
+      { value: "€", label: "€  Euro" },
+      { value: "¥", label: "¥  Yen" },
+      { value: "R$", label: "R$  Real" },
+      { value: "kr ", label: "kr  Krona" },
+    ],
     []
   );
 
@@ -743,36 +798,30 @@ export default function ExpenseLedger() {
   const [newCat, setNewCat] = useState("");
   const [newBudget, setNewBudget] = useState("");
 
-  const handleSetBudget = useCallback(
-    async (id, v) => {
-      const n = typeof v === "number" ? v : parseFloat(String(v).replace(/[^0-9.]/g, "")) || 0;
-      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, budget: n } : c)));
-      try {
-        await updateCategory(id, { budget: n });
-        silentRefresh();
-      } catch (err) {
-        silentRefresh();
-      }
-    },
-    [silentRefresh]
-  );
+  const handleSetBudget = async (id, v) => {
+    const n = parseAmount(v);
+    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, budget: n } : c)));
+    try {
+      await updateCategory(id, { budget: n });
+      silentRefresh();
+    } catch {
+      silentRefresh();
+    }
+  };
 
-  const renameCat = useCallback(
-    async (id, name) => {
-      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
-      try {
-        await updateCategory(id, { name });
-        silentRefresh();
-      } catch (err) {
-        silentRefresh();
-      }
-    },
-    [silentRefresh]
-  );
+  const renameCat = async (id, name) => {
+    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, name } : c)));
+    try {
+      await updateCategory(id, { name });
+      silentRefresh();
+    } catch {
+      silentRefresh();
+    }
+  };
 
-  const addCat = useCallback(async () => {
+  const addCat = async () => {
     if (!newCat.trim()) return;
-    const bVal = parseFloat(String(newBudget).replace(/[^0-9.]/g, "")) || 0;
+    const bVal = parseAmount(newBudget);
     const created = await insertCategory({
       name: newCat.trim(),
       budget: bVal,
@@ -784,85 +833,89 @@ export default function ExpenseLedger() {
       setCategories((prev) => [...prev, created]);
     }
     silentRefresh();
-  }, [newCat, newBudget, silentRefresh]);
+  };
 
-  const removeCat = useCallback(
-    async (id) => {
-      const prevCats = [...categories];
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      setToast("Category deleted");
+  const removeCat = async (id) => {
+    const prevCats = [...categories];
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    setToast("Category deleted");
 
-      try {
-        await deleteCategory(id);
-        silentRefresh();
-      } catch (err) {
-        console.error("Failed to delete category:", err);
-        setCategories(prevCats);
-        setToast("Failed to delete category");
-      }
-    },
-    [categories, silentRefresh]
-  );
+    try {
+      await deleteCategory(id);
+      silentRefresh();
+    } catch (err) {
+      console.error("Failed to delete category:", err);
+      setCategories(prevCats);
+      setToast("Failed to delete category");
+    }
+  };
 
-  const handleCurrencyChange = useCallback(
-    async (value) => {
-      setCurrency(value);
-      try {
-        await setSetting("currency", value);
-        silentRefresh();
-      } catch (err) {
-        bump();
-      }
-    },
-    [silentRefresh, bump]
-  );
+  const handleCurrencyChange = async (value) => {
+    setCurrency(value);
+    try {
+      await setSetting("currency", value);
+      silentRefresh();
+    } catch {
+      bump();
+    }
+  };
 
   /* Backup & restore */
-  const handleExportJSON = useCallback(async () => {
-    const json = await exportDataAsJSON();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ledgerly_backup_${todayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, []);
+  const handleExportJSON = async () => {
+    try {
+      const json = await exportDataAsJSON();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ledgerly_backup_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setToast(err.message || "Export failed");
+    }
+  };
 
-  const handleExportCSV = useCallback(async () => {
-    const csv = await exportDataAsCSV();
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ledgerly_${mKey}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [mKey]);
+  const handleExportCSV = async () => {
+    try {
+      const csv = await exportDataAsCSV(mKey);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ledgerly_${mKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setToast(err.message || "CSV export failed");
+    }
+  };
 
-  const handleImport = useCallback(
-    (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        const ok = await importDataFromJSON(evt.target.result);
-        setToast(ok ? "Backup restored" : "Couldn't read that backup file");
-        if (ok) bump();
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    },
-    [bump]
-  );
+  const handleImport = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      const ok = await importDataFromJSON(evt.target.result);
+      setToast(ok ? "Backup restored" : "Couldn't read that backup file");
+      if (ok) bump();
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
 
   const [confirmClear, setConfirmClear] = useState(false);
-  const clearAll = useCallback(async () => {
-    await resetAll();
-    setConfirmClear(false);
-    setToast("All data erased");
-    bump();
-  }, [bump]);
+  const clearAll = async () => {
+    try {
+      await resetAll();
+      setConfirmClear(false);
+      setToast("All data erased");
+      bump();
+    } catch (err) {
+      setConfirmClear(false);
+      setToast(err.message || "Failed to reset data");
+    }
+  };
 
   const sortedCats = useMemo(
     () =>
@@ -919,174 +972,193 @@ export default function ExpenseLedger() {
       />
 
       <main className="ios-shell ios-main">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              loading ? (
-                <OverviewSkeleton />
-              ) : (
-                <>
-                  <HeroHeader
-                    totalSpent={totalSpent}
-                    totalInflow={totalInflow}
-                    netBalance={netBalance}
-                    savingsRate={savingsRate}
-                    totalBudget={totalBudget}
+        <ErrorBoundary>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                loading ? (
+                  <OverviewSkeleton />
+                ) : (
+                  <>
+                    <HeroHeader
+                      totalSpent={totalSpent}
+                      totalInflow={totalInflow}
+                      netBalance={netBalance}
+                      savingsRate={savingsRate}
+                      totalBudget={totalBudget}
+                      money={money}
+                      pace={pace}
+                      daysInMonth={daysInMonth}
+                      nowDate={now.getDate()}
+                    />
+                    <CashflowBarChart
+                      key={`${year}-${month}`}
+                      expenses={monthExpenses}
+                      month={month}
+                      year={year}
+                      currency={currency}
+                    />
+                    <DonutChart categories={categories} spentBy={spentBy} currency={currency} />
+                  </>
+                )
+              }
+            />
+            <Route path="/overview" element={<Navigate to="/" replace />} />
+            <Route
+              path="/accounts"
+              element={
+                loading ? (
+                  <AccountsSkeleton />
+                ) : (
+                  <>
+                    <AccountList
+                      accounts={accounts}
+                      totalBankBalance={totalBankBalance}
+                      money={money}
+                      editingAccounts={editingAccounts}
+                      setEditingAccounts={setEditingAccounts}
+                      editingAccId={editingAccId}
+                      setEditingAccId={setEditingAccId}
+                      editingAccBal={editingAccBal}
+                      setEditingAccBal={setEditingAccBal}
+                      newAccName={newAccName}
+                      setNewAccName={setNewAccName}
+                      newAccType={newAccType}
+                      setNewAccType={setNewAccType}
+                      newAccBalance={newAccBalance}
+                      setNewAccBalance={setNewAccBalance}
+                      handleUpdateAccountBalance={handleUpdateAccountBalance}
+                      handleAddAccount={handleAddAccount}
+                      handleDeleteAccount={handleDeleteAccount}
+                    />
+                    <SavingsGoals
+                      goals={savingsGoals}
+                      money={money}
+                      editingGoals={editingGoals}
+                      setEditingGoals={setEditingGoals}
+                      onAddGoal={handleAddGoal}
+                      onUpdateGoal={handleUpdateGoal}
+                      onDeleteGoal={handleDeleteGoal}
+                    />
+                    <RecurringBills
+                      subscriptions={subscriptions}
+                      monthExpenses={monthExpenses}
+                      categories={categories}
+                      categoryOptions={categoryOptions}
+                      accountOptions={accountOptions}
+                      money={money}
+                      editingSubs={editingSubs}
+                      setEditingSubs={setEditingSubs}
+                      newSubName={newSubName}
+                      setNewSubName={setNewSubName}
+                      newSubAmount={newSubAmount}
+                      setNewSubAmount={setNewSubAmount}
+                      newSubMode={newSubMode}
+                      setNewSubMode={setNewSubMode}
+                      newSubDueDay={newSubDueDay}
+                      setNewSubDueDay={setNewSubDueDay}
+                      newSubCatId={newSubCatId}
+                      setNewSubCatId={setNewSubCatId}
+                      paymentModeOptions={paymentModeOptions}
+                      handleAddSubscription={handleAddSubscription}
+                      handleUpdateSubscription={handleUpdateSubscription}
+                      handleDeleteSubscription={handleDeleteSubscription}
+                      onLogBill={handleLogBill}
+                    />
+                  </>
+                )
+              }
+            />
+            <Route
+              path="/budgets"
+              element={
+                loading ? (
+                  <BudgetsSkeleton />
+                ) : (
+                  <CategoryBudgets
+                    sortedCats={sortedCats}
+                    spentBy={spentBy}
                     money={money}
-                    pace={pace}
-                    daysInMonth={daysInMonth}
-                    nowDate={now.getDate()}
+                    editing={editing}
+                    setEditing={setEditing}
+                    renameCat={renameCat}
+                    handleSetBudget={handleSetBudget}
+                    removeCat={removeCat}
+                    newCat={newCat}
+                    setNewCat={setNewCat}
+                    newBudget={newBudget}
+                    setNewBudget={setNewBudget}
+                    addCat={addCat}
                   />
-                  <CashflowBarChart
-                    expenses={monthExpenses}
-                    month={month}
-                    year={year}
-                    currency={currency}
-                  />
-                  <DonutChart categories={categories} spentBy={spentBy} currency={currency} />
-                </>
-              )
-            }
-          />
-          <Route path="/overview" element={<Navigate to="/" replace />} />
-          <Route
-            path="/accounts"
-            element={
-              loading ? (
-                <AccountsSkeleton />
-              ) : (
-                <>
-                  <AccountList
-                    accounts={accounts}
-                    totalBankBalance={totalBankBalance}
-                    money={money}
-                    editingAccounts={editingAccounts}
-                    setEditingAccounts={setEditingAccounts}
-                    editingAccId={editingAccId}
-                    setEditingAccId={setEditingAccId}
-                    editingAccBal={editingAccBal}
-                    setEditingAccBal={setEditingAccBal}
-                    newAccName={newAccName}
-                    setNewAccName={setNewAccName}
-                    newAccType={newAccType}
-                    setNewAccType={setNewAccType}
-                    newAccBalance={newAccBalance}
-                    setNewAccBalance={setNewAccBalance}
-                    handleUpdateAccountBalance={handleUpdateAccountBalance}
-                    handleAddAccount={handleAddAccount}
-                    handleDeleteAccount={handleDeleteAccount}
-                  />
-                  <RecurringBills
-                    subscriptions={subscriptions}
-                    money={money}
-                    editingSubs={editingSubs}
-                    setEditingSubs={setEditingSubs}
-                    newSubName={newSubName}
-                    setNewSubName={setNewSubName}
-                    newSubAmount={newSubAmount}
-                    setNewSubAmount={setNewSubAmount}
-                    newSubMode={newSubMode}
-                    setNewSubMode={setNewSubMode}
-                    newSubDueDay={newSubDueDay}
-                    setNewSubDueDay={setNewSubDueDay}
-                    paymentModeOptions={paymentModeOptions}
-                    handleAddSubscription={handleAddSubscription}
-                    handleDeleteSubscription={handleDeleteSubscription}
-                    onLogBill={handleLogBill}
-                  />
-                </>
-              )
-            }
-          />
-          <Route
-            path="/budgets"
-            element={
-              loading ? (
-                <BudgetsSkeleton />
-              ) : (
-                <CategoryBudgets
-                  sortedCats={sortedCats}
-                  spentBy={spentBy}
+                )
+              }
+            />
+            <Route
+              path="/activity"
+              element={
+                <TransactionList
+                  MONTHS={MONTHS}
+                  month={month}
+                  processedExpenses={processedExpenses}
+                  monthExpenses={monthExpenses}
                   money={money}
-                  editing={editing}
-                  setEditing={setEditing}
-                  renameCat={renameCat}
-                  handleSetBudget={handleSetBudget}
-                  removeCat={removeCat}
-                  newCat={newCat}
-                  setNewCat={setNewCat}
-                  newBudget={newBudget}
-                  setNewBudget={setNewBudget}
-                  addCat={addCat}
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                  filterType={filterType}
+                  setFilterType={setFilterType}
+                  filterMode={filterMode}
+                  setFilterMode={setFilterMode}
+                  filterCat={filterCat}
+                  setFilterCat={setFilterCat}
+                  sortBy={sortBy}
+                  setSortBy={setSortBy}
+                  loading={loading}
+                  visibleExpenses={visibleExpenses}
+                  categoryMap={categoryMap}
+                  monthShort={monthShort}
+                  removeExpense={removeExpense}
+                  onEditExpense={openEditSheet}
+                  filterCategoryOptions={filterCategoryOptions}
+                  paymentModeOptions={paymentModeOptions}
+                  sortOptions={sortOptions}
+                  hasMore={visibleCount < processedExpenses.length}
+                  onLoadMore={loadMore}
                 />
-              )
-            }
-          />
-          <Route
-            path="/activity"
-            element={
-              <TransactionList
-                MONTHS={MONTHS}
-                month={month}
-                processedExpenses={processedExpenses}
-                monthExpenses={monthExpenses}
-                money={money}
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-                filterType={filterType}
-                setFilterType={setFilterType}
-                filterMode={filterMode}
-                setFilterMode={setFilterMode}
-                filterCat={filterCat}
-                setFilterCat={setFilterCat}
-                sortBy={sortBy}
-                setSortBy={setSortBy}
-                loading={loading}
-                visibleExpenses={visibleExpenses}
-                categoryMap={categoryMap}
-                monthShort={monthShort}
-                removeExpense={removeExpense}
-                onEditExpense={openEditSheet}
-                filterCategoryOptions={filterCategoryOptions}
-                paymentModeOptions={paymentModeOptions}
-                sortOptions={sortOptions}
-                hasMore={visibleCount < processedExpenses.length}
-                onLoadMore={loadMore}
-              />
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <ExportImportFooter
-                currency={currency}
-                handleCurrencyChange={handleCurrencyChange}
-                currencyOptions={currencyOptions}
-                handleExportCSV={handleExportCSV}
-                handleExportJSON={handleExportJSON}
-                fileInputRef={fileInputRef}
-                handleImport={handleImport}
-                confirmClear={confirmClear}
-                setConfirmClear={setConfirmClear}
-                handleResetAll={clearAll}
-                dbProviderName={getActiveDbProviderName()}
-                userPhone={userPhone}
-                onLogout={handleLogout}
-              />
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ExportImportFooter
+                  currency={currency}
+                  handleCurrencyChange={handleCurrencyChange}
+                  currencyOptions={currencyOptions}
+                  handleExportCSV={handleExportCSV}
+                  handleExportJSON={handleExportJSON}
+                  fileInputRef={fileInputRef}
+                  handleImport={handleImport}
+                  confirmClear={confirmClear}
+                  setConfirmClear={setConfirmClear}
+                  handleResetAll={clearAll}
+                  dbProviderName={getActiveDbProviderName()}
+                  userPhone={userPhone}
+                  onLogout={handleLogout}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
 
-      <button className="ios-fab" onClick={openAddSheet} aria-label="Add transaction">
+      <button type="button" className="ios-fab" onClick={openAddSheet} aria-label="Add transaction">
         <AddRoundedIcon style={{ fontSize: 30 }} />
       </button>
 
       <TabBar active={tab} onChange={changeTab} />
 
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
 
       <TransactionModal
         isOpen={sheetOpen}
@@ -1111,6 +1183,8 @@ export default function ExpenseLedger() {
         setFromAcc={setFromAcc}
         toAcc={effectiveToAcc}
         setToAcc={setToAcc}
+        tags={tags}
+        setTags={setTags}
         setCustomDate={setCustomDate}
         date={date}
         currency={currency}

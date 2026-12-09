@@ -15,7 +15,8 @@ export default React.memo(function CashflowBarChart({
       outflow: 0,
     }));
     for (const e of expenses) {
-      const d = parseInt(e.date.slice(8), 10);
+      if (!e?.date || e.date.length < 10) continue;
+      const d = parseInt(e.date.slice(8, 10), 10);
       if (d >= 1 && d <= daysInMonth) {
         if (e.type === "inflow") days[d - 1].inflow += e.amount;
         else if (e.type === "outflow") days[d - 1].outflow += e.amount;
@@ -26,6 +27,7 @@ export default React.memo(function CashflowBarChart({
   }, [expenses, daysInMonth]);
 
   const [activeDay, setActiveDay] = useState(null);
+
   const selected = activeDay ? dailyData.days[activeDay - 1] : null;
 
   return (
@@ -46,7 +48,7 @@ export default React.memo(function CashflowBarChart({
               type="button"
               className={`bar-group${activeDay === d.day ? " is-active" : ""}`}
               onClick={() => setActiveDay((prev) => (prev === d.day ? null : d.day))}
-              aria-label={`Day ${d.day}`}
+              aria-label={`Day ${d.day}: in ${currency}${d.inflow.toLocaleString()}, out ${currency}${d.outflow.toLocaleString()}`}
             >
               <div className="bar-track">
                 {d.inflow > 0 && (

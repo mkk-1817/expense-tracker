@@ -20,6 +20,8 @@ export default function TransactionForm({
   setFromAcc,
   toAcc,
   setToAcc,
+  tags,
+  setTags,
   setCustomDate,
   date,
   currency,
@@ -99,7 +101,8 @@ export default function TransactionForm({
           style={{ padding: "10px 14px", borderRadius: 12, fontSize: 13, lineHeight: 1.35 }}
         >
           <WarningRoundedIcon style={{ fontSize: 16 }} />
-          Over balance — {money(selectedFromAccount.balance)} available in {selectedFromAccount.name}.
+          Over balance — {selectedFromAccount.balance < 0 ? "−" : ""}
+          {money(selectedFromAccount.balance)} available in {selectedFromAccount.name}.
         </div>
       )}
 
@@ -174,6 +177,19 @@ export default function TransactionForm({
             </div>
           </div>
         )}
+
+        <div className="field-row">
+          <span className="field-label">Tags</span>
+          <div className="field-control">
+            <input
+              type="text"
+              placeholder="work, travel…"
+              value={tags || ""}
+              onChange={(e) => setTags && setTags(e.target.value)}
+              aria-label="Tags"
+            />
+          </div>
+        </div>
 
         <div className="field-row">
           <span className="field-label">Date</span>

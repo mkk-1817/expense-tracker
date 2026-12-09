@@ -1,22 +1,6 @@
 import React from "react";
 import SwipeRow from "./SwipeRow";
-
-const CATEGORY_ICONS = {
-  Rent: "🏠",
-  Groceries: "🛒",
-  "Eating out": "🍔",
-  Transport: "🚗",
-  Utilities: "⚡",
-  Fun: "🎮",
-  Salary: "💼",
-  Income: "💰",
-  Investment: "📈",
-  Shopping: "🛍️",
-  Health: "🏥",
-  "Cash Withdrawal / Transfer": "🏧",
-};
-
-const getCategoryIcon = (name) => CATEGORY_ICONS[name] || "🏷️";
+import { getCategoryIcon } from "../constants/ledger";
 
 export default React.memo(function ExpenseRow({
   expense,
@@ -29,11 +13,15 @@ export default React.memo(function ExpenseRow({
   const isInflow = expense.type === "inflow";
   const isTransfer = expense.type === "transfer";
   const icon = isTransfer ? "🏧" : isInflow ? "💰" : getCategoryIcon(categoryName);
-  const meta = [
+  const parts = [
     `${expense.date.slice(8)} ${monthShort}`,
     expense.mode || "UPI",
     isTransfer ? "Transfer" : categoryName,
-  ].join(" · ");
+  ];
+  if (expense.tags) {
+    parts.push(`#${expense.tags}`);
+  }
+  const meta = parts.join(" · ");
 
   return (
     <SwipeRow

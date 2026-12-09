@@ -9,12 +9,13 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
   const [animating, setAnimating] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const drag = useRef(null);
+  const rowRef = useRef(null);
   const openWidth = (onEdit ? ACTION_WIDTH : 0) + (onDelete ? ACTION_WIDTH : 0);
 
   useEffect(() => {
     if (offset === 0) return;
     const closeOnOutside = (e) => {
-      if (!e.target.closest(".swipe")) setOffset(0);
+      if (rowRef.current && !rowRef.current.contains(e.target)) setOffset(0);
     };
     document.addEventListener("pointerdown", closeOnOutside);
     return () => document.removeEventListener("pointerdown", closeOnOutside);
@@ -51,6 +52,20 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
     setOffset((current) => (current < -openWidth / 2 ? -openWidth : 0));
   };
 
+  const handleKeyDown = (e) => {
+    if (e.key === "ArrowLeft" || (e.key === "Enter" && e.target === e.currentTarget)) {
+      e.preventDefault();
+      setAnimating(true);
+      setOffset((current) => (current < 0 && e.key === "Enter" ? 0 : -openWidth));
+    } else if (e.key === "ArrowRight" || e.key === "Escape") {
+      if (offset !== 0) {
+        e.preventDefault();
+        setAnimating(true);
+        setOffset(0);
+      }
+    }
+  };
+
   const runAction = (action, isDeleteAction = false) => {
     setAnimating(true);
     setOffset(0);
@@ -67,7 +82,11 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
   const isOpen = offset < 0;
 
   return (
-    <div className={`swipe${isDeleting ? " is-deleting" : ""}${isOpen ? " is-open" : ""}`}>
+    <div
+      ref={rowRef}
+      className={`swipe${isDeleting ? " is-deleting" : ""}${isOpen ? " is-open" : ""}`}
+      onKeyDown={handleKeyDown}
+    >
       <div className="swipe-actions" aria-hidden={!isOpen}>
         {onEdit && (
           <button
@@ -96,6 +115,9 @@ export default function SwipeRow({ onEdit, onDelete, children }) {
       <div
         className={`swipe-content${animating ? " is-animating" : ""}`}
         style={{ transform: `translateX(${offset}px)` }}
+        tabIndex={0}
+        role="group"
+        aria-label="Transaction item. Press Enter or Left Arrow to reveal Edit and Delete actions."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

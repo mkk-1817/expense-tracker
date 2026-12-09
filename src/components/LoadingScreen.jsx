@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function LoadingScreen({ message = "Loading your ledger…" }) {
   return (
     <div className="ios-loading-screen">

@@ -1,21 +1,5 @@
 import React, { useMemo } from "react";
-
-const CATEGORY_ICONS = {
-  Rent: "🏠",
-  Groceries: "🛒",
-  "Eating out": "🍔",
-  Transport: "🚗",
-  Utilities: "⚡",
-  Fun: "🎮",
-  Salary: "💼",
-  Income: "💰",
-  Investment: "📈",
-  Shopping: "🛍️",
-  Health: "🏥",
-  "Cash Withdrawal / Transfer": "🏧",
-};
-
-const getCategoryIcon = (name) => CATEGORY_ICONS[name] || "🏷️";
+import { getCategoryIcon } from "../constants/ledger";
 
 /* Apple system colours, ordered for maximum separation between neighbours. */
 const SLICE_COLORS = [
@@ -26,12 +10,22 @@ const SLICE_COLORS = [
 export default React.memo(function DonutChart({ categories, spentBy, currency }) {
   const chart = useMemo(() => {
     let total = 0;
-    const items = (categories || [])
-      .map((c, i) => {
-        const spent = spentBy[c.id] || 0;
-        total += spent;
-        return { name: c.name, spent, color: SLICE_COLORS[i % SLICE_COLORS.length] };
-      })
+    const rawItems = (categories || []).map((c, i) => {
+      const spent = spentBy[c.id] || 0;
+      total += spent;
+      return { name: c.name, spent, color: SLICE_COLORS[i % SLICE_COLORS.length] };
+    });
+
+    if (spentBy?.none > 0) {
+      total += spentBy.none;
+      rawItems.push({
+        name: "Unassigned",
+        spent: spentBy.none,
+        color: "#8E8E93",
+      });
+    }
+
+    const items = rawItems
       .filter((item) => item.spent > 0)
       .sort((a, b) => b.spent - a.spent);
 
@@ -58,7 +52,7 @@ export default React.memo(function DonutChart({ categories, spentBy, currency })
         <div className="ios-list">
           <div className="ios-empty">
             <span className="ios-empty-glyph">🥧</span>
-            No categorised spending this month.
+            No spending logged this month.
           </div>
         </div>
       </section>
@@ -79,9 +73,9 @@ export default React.memo(function DonutChart({ categories, spentBy, currency })
         <div className="donut-wrap">
           <div className="donut-figure">
             <svg viewBox="0 0 100 100" className="donut-svg" role="img" aria-label="Spending by category">
-              {chart.items.map((item, idx) => (
+              {chart.items.map((item) => (
                 <circle
-                  key={idx}
+                  key={item.name}
                   cx="50"
                   cy="50"
                   r={radius}
@@ -106,8 +100,8 @@ export default React.memo(function DonutChart({ categories, spentBy, currency })
       </div>
 
       <div className="ios-list">
-        {chart.items.map((item, idx) => (
-          <div className="ios-row inset-sep" key={idx}>
+        {chart.items.map((item) => (
+          <div className="ios-row inset-sep" key={item.name}>
             <div
               className="ios-row-icon"
               style={{ background: item.color, fontSize: 15 }}

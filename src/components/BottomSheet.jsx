@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 
 const DISMISS_DISTANCE = 100;
 const DISMISS_VELOCITY = 0.6;
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /* Only the frontmost sheet should react to Escape, so a picker opened on top
    of the compose sheet dismisses itself without taking the sheet with it. */
@@ -33,19 +35,51 @@ export default function BottomSheet({
     if (!isOpen) return;
     const token = {};
     sheetStack.push(token);
+    const previousActive = document.activeElement;
+
+    const focusTimer = window.setTimeout(() => {
+      if (!sheetRef.current) return;
+      const firstInput = sheetRef.current.querySelector("input:not([disabled])");
+      const firstFocusable = firstInput || sheetRef.current.querySelector(FOCUSABLE_SELECTOR);
+      if (firstFocusable && typeof firstFocusable.focus === "function") {
+        firstFocusable.focus();
+      }
+    }, 20);
+
     const onKey = (e) => {
-      if (e.key === "Escape" && sheetStack[sheetStack.length - 1] === token) {
+      if (sheetStack[sheetStack.length - 1] !== token) return;
+      if (e.key === "Escape") {
         e.stopPropagation();
         requestClose();
+        return;
+      }
+      if (e.key === "Tab" && sheetRef.current) {
+        const focusables = Array.from(sheetRef.current.querySelectorAll(FOCUSABLE_SELECTOR));
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
     return () => {
-      sheetStack.splice(sheetStack.indexOf(token), 1);
+      window.clearTimeout(focusTimer);
+      const idx = sheetStack.indexOf(token);
+      if (idx !== -1) sheetStack.splice(idx, 1);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKey);
+      if (previousActive && typeof previousActive.focus === "function") {
+        previousActive.focus();
+      }
     };
   }, [isOpen, requestClose]);
 
@@ -107,7 +141,7 @@ export default function BottomSheet({
           <div className="sheet-grabber" />
           <div className="sheet-header">
             {leadingAction || (
-              <button className="link-btn" onClick={requestClose}>
+              <button type="button" className="link-btn" onClick={requestClose}>
                 Cancel
               </button>
             )}

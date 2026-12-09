@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded";
 import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import CreditCardRoundedIcon from "@mui/icons-material/CreditCardRounded";
+import AccountBalanceWalletRoundedIcon from "@mui/icons-material/AccountBalanceWalletRounded";
 import RemoveCircleRoundedIcon from "@mui/icons-material/RemoveCircleRounded";
 import CustomSelect from "./CustomSelect";
 
 const ACCOUNT_STYLES = {
   Bank: { Icon: AccountBalanceRoundedIcon, color: "#007AFF" },
   Cash: { Icon: PaymentsRoundedIcon, color: "#34C759" },
+  Wallet: { Icon: AccountBalanceWalletRoundedIcon, color: "#FF9500" },
   "Credit Card": { Icon: CreditCardRoundedIcon, color: "#FF375F" },
 };
 
@@ -34,6 +36,16 @@ export default function AccountList({
   const [isAddingAcc, setIsAddingAcc] = useState(false);
   const list = accounts || [];
 
+  const hasCreditCard = list.some((a) => a.type === "Credit Card");
+  const assetsTotal = list
+    .filter((a) => a.type !== "Credit Card")
+    .reduce((sum, a) => sum + (a.balance || 0), 0);
+  const creditTotal = list
+    .filter((a) => a.type === "Credit Card")
+    .reduce((sum, a) => sum + (a.balance || 0), 0);
+
+  const formatSigned = (val) => `${val < 0 ? "−" : ""}${money(val)}`;
+
   const handleAdd = async () => {
     setIsAddingAcc(true);
     try {
@@ -47,7 +59,7 @@ export default function AccountList({
     <section className="ios-section">
       <div className="ios-section-head">
         <span className="ios-section-title">Accounts</span>
-        <button className="link-btn" onClick={() => setEditingAccounts(!editingAccounts)}>
+        <button type="button" className="link-btn" onClick={() => setEditingAccounts(!editingAccounts)}>
           {editingAccounts ? "Done" : "Edit"}
         </button>
       </div>
@@ -60,6 +72,7 @@ export default function AccountList({
             <div className="ios-row inset-sep" key={acc.id}>
               {editingAccounts && (
                 <button
+                  type="button"
                   className="icon-btn destructive"
                   style={{ width: 28, height: 28, flex: "0 0 28px" }}
                   onClick={() => handleDeleteAccount(acc.id)}
@@ -80,7 +93,7 @@ export default function AccountList({
                 <input
                   className="num"
                   autoFocus
-                  inputMode="decimal"
+                  inputMode="text"
                   style={{ maxWidth: 130, textAlign: "right" }}
                   value={editingAccBal}
                   onChange={(e) => setEditingAccBal(e.target.value)}
@@ -89,9 +102,11 @@ export default function AccountList({
                     if (e.key === "Escape") setEditingAccId(null);
                   }}
                   onBlur={() => handleUpdateAccountBalance(acc.id, editingAccBal)}
+                  aria-label={`New balance for ${acc.name}`}
                 />
               ) : (
                 <button
+                  type="button"
                   className="ios-row-trail"
                   style={{ background: "none", border: "none", font: "inherit", cursor: "pointer", padding: "6px 0" }}
                   onClick={() => {
@@ -100,7 +115,9 @@ export default function AccountList({
                   }}
                   aria-label={`Edit balance for ${acc.name}`}
                 >
-                  <span className="ios-row-value">{money(acc.balance)}</span>
+                  <span className={`ios-row-value${acc.balance < 0 ? " neg" : ""}`}>
+                    {formatSigned(acc.balance)}
+                  </span>
                 </button>
               )}
             </div>
@@ -114,10 +131,19 @@ export default function AccountList({
           </div>
         )}
 
+        {hasCreditCard && (
+          <div className="ios-row" style={{ justifyContent: "space-between", fontSize: 14, color: "var(--label-2)" }}>
+            <span>Assets · Credit cards</span>
+            <span className="num">
+              {formatSigned(assetsTotal)} · {formatSigned(creditTotal)}
+            </span>
+          </div>
+        )}
+
         <div className="ios-row" style={{ justifyContent: "space-between" }}>
-          <span style={{ fontSize: 17, fontWeight: 600 }}>Total</span>
-          <span className="num" style={{ fontSize: 17, fontWeight: 600 }}>
-            {money(totalBankBalance)}
+          <span style={{ fontSize: 17, fontWeight: 600 }}>{hasCreditCard ? "Net balance" : "Total"}</span>
+          <span className={`num${totalBankBalance < 0 ? " neg" : ""}`} style={{ fontSize: 17, fontWeight: 600 }}>
+            {formatSigned(totalBankBalance)}
           </span>
         </div>
       </div>
@@ -143,7 +169,7 @@ export default function AccountList({
               <div className="field-control">
                 <input
                   className="num"
-                  inputMode="decimal"
+                  inputMode="text"
                   placeholder="0"
                   value={newAccBalance}
                   onChange={(e) => setNewAccBalance(e.target.value)}
@@ -160,6 +186,7 @@ export default function AccountList({
                   options={[
                     { value: "Bank", label: "Bank Account" },
                     { value: "Cash", label: "Cash Wallet" },
+                    { value: "Wallet", label: "Digital Wallet" },
                     { value: "Credit Card", label: "Credit Card" },
                   ]}
                   ariaLabel="Account type"
@@ -168,6 +195,7 @@ export default function AccountList({
             </div>
           </div>
           <button
+            type="button"
             className="ios-btn block"
             onClick={handleAdd}
             disabled={!newAccName.trim() || isAddingAcc}

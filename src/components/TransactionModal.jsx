@@ -1,5 +1,6 @@
 import BottomSheet from "./BottomSheet";
 import TransactionForm from "./TransactionForm";
+import { parseAmount } from "../constants/ledger";
 
 export default function TransactionModal({
   isOpen,
@@ -9,7 +10,7 @@ export default function TransactionModal({
   isSubmitting,
   ...formProps
 }) {
-  const amountValue = parseFloat(String(formProps.amt).replace(/[^0-9.]/g, "")) || 0;
+  const amountValue = parseAmount(formProps.amt);
 
   return (
     <BottomSheet
@@ -18,6 +19,7 @@ export default function TransactionModal({
       title={isEditing ? "Edit Transaction" : "New Transaction"}
       trailingAction={
         <button
+          type="button"
           className="link-btn confirm"
           onClick={onSubmit}
           disabled={amountValue <= 0 || formProps.loading || isSubmitting}

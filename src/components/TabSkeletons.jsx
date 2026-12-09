@@ -1,5 +1,3 @@
-import React from "react";
-
 export function OverviewSkeleton() {
   return (
     <div className="ios-section" style={{ gap: 20 }}>
